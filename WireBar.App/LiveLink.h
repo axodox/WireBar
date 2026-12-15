@@ -4,12 +4,16 @@
 
 namespace WireBar
 {
-  //What the app knows: whether it is linked to the tray app, the device's state, and the last reading
+  //What the app knows: whether it is linked to the tray app, the device's state, the last reading, and the settings
   struct LiveState
   {
     bool IsLinked = false;
     Device::DeviceState Device;
     std::optional<Ipc::ReadingMessage> Reading;
+
+    //The defaults until the tray app sends them; the revision counts the times it did
+    Settings::UserSettings Settings;
+    uint32_t SettingsRevision = 0;
   };
 
   //The app's connection to the tray app, shared by every widget and window of the process
@@ -24,6 +28,12 @@ namespace WireBar
     void Start(std::string_view role);
 
     LiveState State() const;
+
+    //Sent to the tray app, which saves them and sends them back to every client; false if not linked
+    bool ChangeSettings(const Settings::UserSettings& settings);
+
+    //Has the tray app read the device's limits again
+    void RequestLimits();
 
     //All raised on the pipe's threads; StateChanged for the link and the device, ReadingReceived for each reading
     Axodox::Infrastructure::event_publisher<LiveLink*> StateChanged;
@@ -41,6 +51,7 @@ namespace WireBar
     Axodox::Infrastructure::event_subscription _disconnectedSubscription;
     Axodox::Infrastructure::event_subscription _messageReceivedSubscription;
 
+    Ipc::PipeClient* Client() const;
     void OnConnected(Ipc::PipeClient* sender);
     void OnDisconnected(Ipc::PipeClient* sender);
     void OnMessageReceived(Ipc::PipeClient* sender, std::span<const uint8_t> message);

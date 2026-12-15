@@ -6,38 +6,42 @@ using namespace WireBar::Device;
 
 namespace WireBar
 {
-  wstring FormatPower(const LiveState& state)
+  wstring FormatNumber(float value)
   {
-    return state.Reading ? std::format(L"{:.0f} W", state.Reading->Sensors.TotalPower) : L"— W";
+    return value == floor(value) ? std::format(L"{:.0f}", value) : std::format(L"{:.1f}", value);
   }
 
-  wstring FormatReadingSummary(const LiveState& state)
+  wstring FormatQuantity(float value, wstring_view unit)
   {
-    if (!state.IsLinked) return L"Not connected to the tray app";
-    if (!state.Device.IsConnected) return L"WireView not connected: protection off";
-    if (!state.Reading) return L"Reading…";
-
-    auto& sensors = state.Reading->Sensors;
-    auto result = std::format(L"{:.1f} A · pin {}", sensors.HighestPinCurrent(), sensors.HighestCurrentPin() + 1);
-
-    auto sensor = sensors.HottestSensor();
-    if (sensor < TemperatureSensorCount)
-    {
-      result += std::format(L" · {:.1f} °C · {}", sensors.Temperatures[sensor], winrt::to_hstring(GetSensorName(TemperatureSensor(sensor))).c_str());
-    }
-
-    return result;
+    return value > 0.f ? std::format(L"{} {}", FormatNumber(value), unit) : L"—";
   }
 
-  wstring FormatDeviceSummary(const LiveState& state)
+  wstring FormatLimitsSource(const LiveState& state)
   {
-    if (!state.Device.HasDevice) return L"";
+    if (!state.IsLinked) return L"Not known while WireBar is not running.";
+    if (!state.Device.HasDevice) return L"No WireView found yet. Plug it in over USB.";
 
     auto& device = state.Device.Device;
-    auto& limits = state.Device.Limits;
-    return std::format(L"{} (firmware {}) on {}{} · limits {:.0f} W · {:.0f} A · {:.1f} A per wire · {:.0f} °C",
-      winrt::to_hstring(GetModelName(device.Model)).c_str(), device.FirmwareVersion, winrt::to_hstring(device.Port).c_str(),
-      state.Device.IsConnected ? L"" : L", last seen",
-      limits.Power, limits.TotalCurrent, limits.WireCurrent, limits.Temperature);
+    return std::format(L"{} {} (fw {}) on {}. Change them in the official app.",
+      state.Device.IsConnected ? L"Read from" : L"Last read from",
+      winrt::to_hstring(GetModelName(device.Model)).c_str(), device.FirmwareVersion, winrt::to_hstring(device.Port).c_str());
+  }
+
+  wstring FormatDeviceActions(const DeviceLimits& limits)
+  {
+    vector<wstring_view> actions;
+    if (limits.BuzzerFaults) actions.push_back(L"beep");
+    if (limits.SoftPowerFaults) actions.push_back(L"soft power off");
+    if (limits.HardPowerFaults) actions.push_back(L"hard power off");
+    if (actions.empty()) return L"None";
+
+    wstring result;
+    for (auto& action : actions)
+    {
+      if (!result.empty()) result += L", ";
+      result += action;
+    }
+    result[0] = towupper(result[0]);
+    return result;
   }
 }

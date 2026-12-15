@@ -194,6 +194,13 @@ namespace winrt::WireBar::implementation
   {
     auto model = BuildWidgetModel(state);
 
+    auto opacity = uint8_t(min(*state.Settings.OverlayOpacity, 100u) * 255 / 100);
+    if (opacity != _stripOpacity)
+    {
+      _stripOpacity = opacity;
+      CompactPanel().Background(MakeBrush(Color{ opacity, 0, 0, 0 }));
+    }
+
     MetricsPanel().Visibility(model.HasMetrics ? Visibility::Visible : Visibility::Collapsed);
     CompactPanel().Visibility(model.HasMetrics ? Visibility::Visible : Visibility::Collapsed);
     for (size_t index = 0; index < _metricViews.size(); index++)

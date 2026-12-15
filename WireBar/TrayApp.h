@@ -1,6 +1,7 @@
 #pragma once
 #include "Device/DeviceMonitor.h"
 #include "Ipc/PipeServer.h"
+#include "Settings/SettingsStore.h"
 
 namespace WireBar
 {
@@ -30,6 +31,7 @@ namespace WireBar
     static constexpr UINT _iconMessage = WM_APP + 1;
     static constexpr UINT _deviceStateMessage = WM_APP + 4;
     static constexpr UINT _readingMessage = WM_APP + 5;
+    static constexpr UINT _settingsMessage = WM_APP + 6;
     static constexpr UINT_PTR _snapshotTimer = 1;
 
     //Leaves time to open Game Bar, which hides the tray while it is open
@@ -45,6 +47,7 @@ namespace WireBar
     };
 
     HWND _window = nullptr;
+    Settings::SettingsStore _settingsStore;
     UINT _taskbarCreatedMessage = 0;
     std::unique_ptr<Device::DeviceMonitor> _monitor;
     std::unique_ptr<Ipc::PipeServer> _server;
@@ -53,6 +56,7 @@ namespace WireBar
     Axodox::Infrastructure::event_subscription _clientConnectedSubscription;
     Axodox::Infrastructure::event_subscription _messageReceivedSubscription;
     std::atomic<uint32_t> _sequence = 0;
+    std::chrono::steady_clock::time_point _lastReadingBroadcast;
 
     static LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM wParam, LPARAM lParam);
     LRESULT HandleMessage(UINT message, WPARAM wParam, LPARAM lParam);
@@ -67,6 +71,8 @@ namespace WireBar
     void OnDeviceStateChanged();
     void OnReadingReceived();
     void UpdateTip();
+    void OnSettingsChanged();
+    void ApplySettings(const Settings::UserSettings& settings);
     void OnMessageReceived(Ipc::PipeChannel* sender, std::span<const uint8_t> message);
   };
 }

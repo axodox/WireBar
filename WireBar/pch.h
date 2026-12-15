@@ -2,6 +2,7 @@
 #include "SharedIncludes.h"
 
 #include <filesystem>
+#include <fstream>
 
 #include <bcrypt.h>
 #include <sddl.h>

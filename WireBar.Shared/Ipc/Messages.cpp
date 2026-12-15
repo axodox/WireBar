@@ -1,6 +1,7 @@
 #include "pch.h"
 #include "Messages.h"
 
+using namespace Axodox::Json;
 using namespace Axodox::Storage;
 using namespace std;
 using namespace WireBar::Device;
@@ -57,10 +58,25 @@ namespace WireBar::Ipc
     return move(stream).as_vector();
   }
 
+  vector<uint8_t> Serialize(const SettingsMessage& message)
+  {
+    memory_stream stream;
+    stream.write(MessageType::Settings);
+    stream.write(stringify_json(message));
+    return move(stream).as_vector();
+  }
+
   vector<uint8_t> SerializeSnapshotRequest()
   {
     memory_stream stream;
     stream.write(MessageType::SnapshotRequest);
+    return move(stream).as_vector();
+  }
+
+  vector<uint8_t> SerializeLimitsRequest()
+  {
+    memory_stream stream;
+    stream.write(MessageType::LimitsRequest);
     return move(stream).as_vector();
   }
 
@@ -96,6 +112,18 @@ namespace WireBar::Ipc
     ReadingMessage result;
     stream.read(result.Sequence);
     stream.read(result.Sensors);
+    return result;
+  }
+
+  SettingsMessage DeserializeSettings(span<const uint8_t> message)
+  {
+    auto stream = OpenMessage(message);
+
+    string json;
+    stream.read(json);
+
+    auto result = try_parse_json<SettingsMessage>(json).value_or(SettingsMessage{});
+    result.Validate();
     return result;
   }
 }

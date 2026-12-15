@@ -25,5 +25,6 @@
 #include <winrt/Windows.Foundation.h>
 
 #include "Include/Axodox.Infrastructure.h"
+#include "Include/Axodox.Json.h"
 #include "Include/Axodox.Storage.h"
 #include "Include/Axodox.Threading.h"

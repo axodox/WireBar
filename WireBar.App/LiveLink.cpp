@@ -33,6 +33,24 @@ namespace WireBar
     return _state;
   }
 
+  bool LiveLink::ChangeSettings(const Settings::UserSettings& settings)
+  {
+    auto client = Client();
+    return client && client->Send(Serialize(settings));
+  }
+
+  void LiveLink::RequestLimits()
+  {
+    if (auto client = Client()) client->Send(SerializeLimitsRequest());
+  }
+
+  PipeClient* LiveLink::Client() const
+  {
+    //Set once and kept for the process's life; sent to without the lock, which the client's events take
+    lock_guard lock(_mutex);
+    return _client.get();
+  }
+
   void LiveLink::OnConnected(PipeClient* sender)
   {
     {
@@ -80,6 +98,17 @@ namespace WireBar
         _state.Reading = reading;
       }
       _events.raise(ReadingReceived, this);
+      break;
+    }
+    case MessageType::Settings:
+    {
+      auto settings = DeserializeSettings(message);
+      {
+        lock_guard lock(_mutex);
+        _state.Settings = settings;
+        _state.SettingsRevision++;
+      }
+      _events.raise(StateChanged, this);
       break;
     }
     case MessageType::SnapshotRequest:

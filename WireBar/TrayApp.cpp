@@ -7,10 +7,12 @@
 
 using namespace Axodox::Infrastructure;
 using namespace std;
+using namespace std::chrono;
 using namespace winrt;
 using namespace WireBar::Device;
 using namespace WireBar::Infrastructure;
 using namespace WireBar::Ipc;
+using namespace WireBar::Settings;
 
 namespace WireBar
 {
@@ -31,6 +33,7 @@ namespace WireBar
 
     //Its events are passed to the window's thread, which owns the pipe's broadcasts and the icon
     _monitor = make_unique<DeviceMonitor>();
+    ApplySettings(_settingsStore.Get());
     _stateChangedSubscription = _monitor->StateChanged([window = _window](DeviceMonitor*) { PostMessageW(window, _deviceStateMessage, 0, 0); });
     _readingReceivedSubscription = _monitor->ReadingReceived([window = _window](DeviceMonitor*) { PostMessageW(window, _readingMessage, 0, 0); });
 
@@ -120,6 +123,9 @@ namespace WireBar
       return 0;
     case _readingMessage:
       OnReadingReceived();
+      return 0;
+    case _settingsMessage:
+      OnSettingsChanged();
       return 0;
     case WM_TIMER:
       if (wParam == _snapshotTimer)
@@ -243,8 +249,16 @@ namespace WireBar
     auto reading = _monitor->LastReading();
     if (!reading) return;
 
-    _server->Broadcast(Serialize(ReadingMessage{ .Sequence = ++_sequence, .Sensors = *reading }));
+    ++_sequence;
     UpdateTip();
+
+    //The clients only show the readings, at the display rate; within half a read of it, so jitter skips none
+    auto settings = _settingsStore.Get();
+    auto now = steady_clock::now();
+    if (now - _lastReadingBroadcast + milliseconds(*settings.ReadInterval / 2) < milliseconds(*settings.DisplayInterval)) return;
+
+    _lastReadingBroadcast = now;
+    _server->Broadcast(Serialize(ReadingMessage{ .Sequence = _sequence, .Sensors = *reading }));
   }
 
   void TrayApp::UpdateTip()
@@ -268,16 +282,44 @@ namespace WireBar
     }
   }
 
+  void TrayApp::OnSettingsChanged()
+  {
+    auto settings = _settingsStore.Get();
+    ApplySettings(settings);
+    _server->Broadcast(Serialize(settings));
+  }
+
+  void TrayApp::ApplySettings(const UserSettings& settings)
+  {
+    _monitor->ReadInterval(milliseconds(*settings.ReadInterval));
+  }
+
   void TrayApp::OnMessageReceived(PipeChannel* sender, span<const uint8_t> message)
   {
-    if (GetMessageType(message) == MessageType::Hello)
+    switch (GetMessageType(message))
+    {
+    case MessageType::Hello:
     {
       auto hello = DeserializeHello(message);
       _logger.log(log_severity::information, "Hello from {} (process {}).", hello.Role, hello.ProcessId);
 
-      //What it missed: the device's state, and the last reading
+      //What it missed: the settings, the device's state, and the last reading
+      sender->Send(Serialize(_settingsStore.Get()));
       sender->Send(Serialize(_monitor->State()));
       if (auto reading = _monitor->LastReading()) sender->Send(Serialize(ReadingMessage{ .Sequence = _sequence, .Sensors = *reading }));
+      break;
+    }
+    case MessageType::Settings:
+      //Saved here, applied and shared on the window's thread
+      _settingsStore.Set(DeserializeSettings(message));
+      PostMessageW(_window, _settingsMessage, 0, 0);
+      break;
+    case MessageType::LimitsRequest:
+      _logger.log(log_severity::information, "Limits requested.");
+      _monitor->RequestLimits();
+      break;
+    default:
+      break;
     }
   }
 }

@@ -1,15 +1,18 @@
 #pragma once
 #include "LiveLink.h"
 
-//The texts the views show for the live state
+//The texts the views share for the live state
 namespace WireBar
 {
-  //"575 W", or "—" while there is no reading
-  std::wstring FormatPower(const LiveState& state);
+  //"10.5", "55": a decimal only where it says something
+  std::wstring FormatNumber(float value);
 
-  //"8.3 A · pin 5 · 61.4 °C · In", or what is missing
-  std::wstring FormatReadingSummary(const LiveState& state);
+  //"10.5 A", or "—" when zero, as for an unknown limit
+  std::wstring FormatQuantity(float value, std::wstring_view unit);
 
-  //"WireView Pro II (firmware 5) on COM8 · limits 660 W · 55 A · 10.5 A per wire · 80 °C"
-  std::wstring FormatDeviceSummary(const LiveState& state);
+  //"Read from WireView Pro II (fw 5) on COM8. Change them in the official app.", or why there are none
+  std::wstring FormatLimitsSource(const LiveState& state);
+
+  //"Beep, hard power off": what the device does itself for any fault
+  std::wstring FormatDeviceActions(const Device::DeviceLimits& limits);
 }

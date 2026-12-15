@@ -2,39 +2,369 @@
   x:Class="WireBar.SettingsPage"
   xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
   xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+  xmlns:muxc="using:Microsoft.UI.Xaml.Controls"
   Background="#1B1B1D"
+  FontSize="13"
   RequestedTheme="Dark">
 
-  <Grid x:Name="Root" Padding="24,20" Background="#1B1B1D" RowSpacing="8">
-    <Grid.RowDefinitions>
-      <RowDefinition Height="Auto" />
-      <RowDefinition Height="Auto" />
-      <RowDefinition Height="Auto" />
-      <RowDefinition Height="*" />
-    </Grid.RowDefinitions>
-    <TextBlock Text="WireBar settings" FontSize="20" FontWeight="SemiBold" />
-    <TextBlock x:Name="HostText" Grid.Row="1" Foreground="#A3A3A3" />
-    <Border Grid.Row="2" Padding="16,14" CornerRadius="10" Background="#232326">
-      <StackPanel Spacing="4">
-        <TextBlock Text="Live values from the tray app" FontSize="12" Foreground="#A3A3A3" />
-        <TextBlock x:Name="PowerText" Text="— W" FontSize="28" FontWeight="SemiBold" />
-        <TextBlock x:Name="StatusText" Text="Connecting…" FontSize="12" Foreground="#A3A3A3" />
-        <TextBlock x:Name="DeviceText" FontSize="12" Foreground="#A3A3A3" TextWrapping="Wrap" />
-      </StackPanel>
-    </Border>
+  <Page.Resources>
+    <!-- The mock's 28 px inputs, rather than WinUI's 32 -->
+    <x:Double x:Key="TextControlThemeMinHeight">28</x:Double>
+    <Thickness x:Key="TextControlThemePadding">8,4,6,4</Thickness>
+    <x:Double x:Key="ComboBoxMinHeight">28</x:Double>
+    <Thickness x:Key="ComboBoxPadding">10,3,0,4</Thickness>
+    <Style x:Key="Card" TargetType="Border">
+      <Setter Property="Padding" Value="16,14" />
+      <Setter Property="CornerRadius" Value="10" />
+      <Setter Property="Background" Value="#232326" />
+    </Style>
+    <Style x:Key="CardTitle" TargetType="TextBlock">
+      <Setter Property="FontSize" Value="14" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style x:Key="Note" TargetType="TextBlock">
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="LineHeight" Value="16" />
+      <Setter Property="Foreground" Value="#A3A3A3" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style x:Key="Label" TargetType="TextBlock">
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style x:Key="DimLabel" TargetType="TextBlock" BasedOn="{StaticResource Label}">
+      <Setter Property="Foreground" Value="#A3A3A3" />
+    </Style>
+    <Style x:Key="Unit" TargetType="TextBlock" BasedOn="{StaticResource DimLabel}" />
+    <Style x:Key="LimitValue" TargetType="TextBlock">
+      <Setter Property="HorizontalAlignment" Value="Right" />
+      <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
+    </Style>
+    <Style TargetType="muxc:NumberBox">
+      <Setter Property="SpinButtonPlacementMode" Value="Hidden" />
+      <Setter Property="ValidationMode" Value="InvalidInputOverwritten" />
+      <Setter Property="MinWidth" Value="0" />
+    </Style>
+    <Style TargetType="ComboBox">
+      <Setter Property="Height" Value="28" />
+      <Setter Property="FontSize" Value="13" />
+    </Style>
+    <Style TargetType="CheckBox">
+      <Setter Property="MinWidth" Value="0" />
+      <Setter Property="MinHeight" Value="28" />
+    </Style>
+    <Style x:Key="Separator" TargetType="Border">
+      <Setter Property="Height" Value="1" />
+      <Setter Property="Margin" Value="0,4" />
+      <Setter Property="Background" Value="#34343A" />
+    </Style>
+    <Style x:Key="Segment" TargetType="ToggleButton">
+      <Setter Property="Height" Value="28" />
+      <Setter Property="Padding" Value="12,0" />
+      <Setter Property="FontSize" Value="12" />
+    </Style>
+  </Page.Resources>
 
-    <!-- Debug builds, in the window: the widget in sample states, as Game Bar cannot be screen-captured -->
-    <StackPanel x:Name="PreviewPanel" Grid.Row="3" Spacing="8" Visibility="Collapsed">
-      <TextBlock Text="Widget previews" FontSize="12" Foreground="#A3A3A3" />
-      <StackPanel Orientation="Horizontal" Spacing="16">
-        <Frame x:Name="PreviewFullNormal" Width="340" Height="178" VerticalAlignment="Top" />
-        <Frame x:Name="PreviewFullAlarm" Width="340" Height="178" VerticalAlignment="Top" />
-        <Frame x:Name="PreviewFullDisconnected" Width="340" Height="178" VerticalAlignment="Top" />
-      </StackPanel>
-      <StackPanel Orientation="Horizontal" Spacing="16" Padding="16" Background="#34465A" HorizontalAlignment="Left">
-        <Frame x:Name="PreviewPinnedNormal" Width="340" Height="140" VerticalAlignment="Top" />
-        <Frame x:Name="PreviewPinnedAlarm" Width="340" Height="140" VerticalAlignment="Top" />
+  <ScrollViewer x:Name="Scroller" VerticalScrollBarVisibility="Auto">
+    <StackPanel x:Name="Root" Background="#1B1B1D">
+      <!-- Without the tray app nothing can be saved -->
+      <Border x:Name="UnlinkedBanner" Margin="24,16,24,0" Padding="10,8" CornerRadius="8" BorderThickness="1"
+              Background="#33290F" BorderBrush="#5E4A17" Visibility="Collapsed">
+        <TextBlock Foreground="#FFE2A8" FontSize="12" TextWrapping="Wrap">
+          <Run Text="WireBar is not running" FontWeight="SemiBold" Foreground="#F5B041" /><Run Text=" · these settings cannot be changed until it starts again." />
+        </TextBlock>
+      </Border>
+
+      <ContentControl x:Name="SettingsHost" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" IsTabStop="False">
+        <Grid x:Name="SettingsGrid" MinHeight="688" Padding="24,16" ColumnSpacing="32">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+
+          <!-- Device limits, pinned overlay -->
+          <Grid RowSpacing="12">
+            <Grid.RowDefinitions>
+              <RowDefinition Height="Auto" />
+              <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <Border Style="{StaticResource Card}">
+              <StackPanel Spacing="8">
+                <Grid>
+                  <TextBlock Text="Device limits" Style="{StaticResource CardTitle}" />
+                  <Button x:Name="RereadButton" Content="Re-read" HorizontalAlignment="Right" Height="28" Padding="10,0" FontSize="12" Click="OnRereadClicked" />
+                </Grid>
+                <TextBlock x:Name="LimitsSourceText" Style="{StaticResource Note}" />
+                <Grid Padding="12,10" CornerRadius="6" Background="#2C2C30" RowSpacing="6" ColumnSpacing="12">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                  </Grid.RowDefinitions>
+                  <TextBlock Text="Power" Style="{StaticResource DimLabel}" />
+                  <TextBlock x:Name="LimitPowerText" Grid.Column="1" Style="{StaticResource LimitValue}" />
+                  <TextBlock Grid.Row="1" Text="Total current" Style="{StaticResource DimLabel}" />
+                  <TextBlock x:Name="LimitTotalCurrentText" Grid.Row="1" Grid.Column="1" Style="{StaticResource LimitValue}" />
+                  <TextBlock Grid.Row="2" Text="Wire current" Style="{StaticResource DimLabel}" />
+                  <TextBlock x:Name="LimitWireCurrentText" Grid.Row="2" Grid.Column="1" Style="{StaticResource LimitValue}" />
+                  <TextBlock Grid.Row="3" Text="Temperature" Style="{StaticResource DimLabel}" />
+                  <TextBlock x:Name="LimitTemperatureText" Grid.Row="3" Grid.Column="1" Style="{StaticResource LimitValue}" />
+                  <TextBlock Grid.Row="4" Text="Imbalance" Style="{StaticResource DimLabel}" />
+                  <TextBlock x:Name="LimitImbalanceText" Grid.Row="4" Grid.Column="1" Style="{StaticResource LimitValue}" />
+                  <TextBlock Grid.Row="5" Text="Device action" Style="{StaticResource DimLabel}" />
+                  <TextBlock x:Name="LimitActionText" Grid.Row="5" Grid.Column="1" Style="{StaticResource LimitValue}" />
+                  <TextBlock Grid.Row="6" Text="Power off after" Style="{StaticResource DimLabel}" />
+                  <TextBlock x:Name="LimitPowerOffText" Grid.Row="6" Grid.Column="1" Style="{StaticResource LimitValue}" />
+                </Grid>
+              </StackPanel>
+            </Border>
+
+            <Border Grid.Row="1" Style="{StaticResource Card}">
+              <StackPanel Spacing="8">
+                <TextBlock Text="Pinned overlay" Style="{StaticResource CardTitle}" />
+                <Grid>
+                  <TextBlock Text="Show values" Style="{StaticResource Label}" />
+                  <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="2">
+                    <ToggleButton x:Name="OverlayAlwaysButton" Content="Always" Style="{StaticResource Segment}" CornerRadius="4,0,0,4" Click="OnOverlayModeClicked" />
+                    <ToggleButton x:Name="OverlayAmbientButton" Content="Ambient" Style="{StaticResource Segment}" CornerRadius="0,4,4,0" Click="OnOverlayModeClicked" />
+                  </StackPanel>
+                </Grid>
+                <TextBlock Text="Ambient: hidden until a warning or alarm, and stays up until it clears." Style="{StaticResource Note}" />
+                <CheckBox x:Name="ShowNoticeCheckBox" Margin="24,0,0,0" Content="Show &quot;Protected&quot; when a game starts" Click="OnSettingClicked" />
+                <Grid x:Name="NoticePanel" Margin="48,0,0,0" RowSpacing="4" ColumnSpacing="8">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="56" />
+                    <ColumnDefinition Width="24" />
+                  </Grid.ColumnDefinitions>
+                  <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                  </Grid.RowDefinitions>
+                  <TextBlock Text="GPU load above" Style="{StaticResource DimLabel}" />
+                  <muxc:NumberBox x:Name="NoticeGpuLoadBox" Grid.Column="1" Minimum="15" Maximum="100" ValueChanged="OnNumberChanged" />
+                  <TextBlock Grid.Column="2" Text="%" Style="{StaticResource Unit}" />
+                  <TextBlock Grid.Row="1" Text="for at least" Style="{StaticResource DimLabel}" />
+                  <muxc:NumberBox x:Name="NoticeLoadDurationBox" Grid.Row="1" Grid.Column="1" Minimum="0" Maximum="60" ValueChanged="OnNumberChanged" />
+                  <TextBlock Grid.Row="1" Grid.Column="2" Text="s" Style="{StaticResource Unit}" />
+                  <TextBlock Grid.Row="2" Text="then show it for" Style="{StaticResource DimLabel}" />
+                  <muxc:NumberBox x:Name="NoticeShowDurationBox" Grid.Row="2" Grid.Column="1" Minimum="1" Maximum="60" ValueChanged="OnNumberChanged" />
+                  <TextBlock Grid.Row="2" Grid.Column="2" Text="s" Style="{StaticResource Unit}" />
+                  <TextBlock Grid.Row="3" Text="Re-arm below 15 % for" Style="{StaticResource DimLabel}" />
+                  <muxc:NumberBox x:Name="NoticeRearmDurationBox" Grid.Row="3" Grid.Column="1" Minimum="0" Maximum="3600" ValueChanged="OnNumberChanged" />
+                  <TextBlock Grid.Row="3" Grid.Column="2" Text="s" Style="{StaticResource Unit}" />
+                </Grid>
+                <Grid ColumnSpacing="10">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="140" />
+                    <ColumnDefinition Width="36" />
+                  </Grid.ColumnDefinitions>
+                  <TextBlock Text="Background" Style="{StaticResource Label}" />
+                  <Slider x:Name="OverlayOpacitySlider" Grid.Column="1" Minimum="0" Maximum="100" StepFrequency="5" VerticalAlignment="Center" ValueChanged="OnOpacityChanged" />
+                  <TextBlock x:Name="OverlayOpacityText" Grid.Column="2" HorizontalAlignment="Right" Style="{StaticResource DimLabel}" />
+                </Grid>
+              </StackPanel>
+            </Border>
+          </Grid>
+
+          <!-- Warnings, notifications, refresh rates -->
+          <Grid Grid.Column="1" RowSpacing="12">
+            <Grid.RowDefinitions>
+              <RowDefinition Height="Auto" />
+              <RowDefinition Height="Auto" />
+              <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <Border Style="{StaticResource Card}">
+              <StackPanel Spacing="8">
+                <TextBlock Text="Warn me at" Style="{StaticResource CardTitle}" />
+                <Grid RowSpacing="4" ColumnSpacing="8">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="64" />
+                    <ColumnDefinition Width="24" />
+                  </Grid.ColumnDefinitions>
+                  <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                  </Grid.RowDefinitions>
+                  <TextBlock Text="Power" Style="{StaticResource Label}" />
+                  <muxc:NumberBox x:Name="WarningPowerBox" Grid.Column="1" Minimum="0" Maximum="2000" ValueChanged="OnNumberChanged" />
+                  <TextBlock Grid.Column="2" Text="W" Style="{StaticResource Unit}" />
+                  <TextBlock Grid.Row="1" Text="Total current" Style="{StaticResource Label}" />
+                  <muxc:NumberBox x:Name="WarningTotalCurrentBox" Grid.Row="1" Grid.Column="1" Minimum="0" Maximum="200" ValueChanged="OnNumberChanged" />
+                  <TextBlock Grid.Row="1" Grid.Column="2" Text="A" Style="{StaticResource Unit}" />
+                  <TextBlock Grid.Row="2" Text="Wire current" Style="{StaticResource Label}" />
+                  <muxc:NumberBox x:Name="WarningWireCurrentBox" Grid.Row="2" Grid.Column="1" Minimum="0" Maximum="50" ValueChanged="OnNumberChanged" />
+                  <TextBlock Grid.Row="2" Grid.Column="2" Text="A" Style="{StaticResource Unit}" />
+                  <TextBlock Grid.Row="3" Text="Temperature" Style="{StaticResource Label}" />
+                  <muxc:NumberBox x:Name="WarningTemperatureBox" Grid.Row="3" Grid.Column="1" Minimum="0" Maximum="150" ValueChanged="OnNumberChanged" />
+                  <TextBlock Grid.Row="3" Grid.Column="2" Text="°C" Style="{StaticResource Unit}" />
+                  <TextBlock Grid.Row="4" Text="Only after it lasts" Style="{StaticResource Label}" />
+                  <muxc:NumberBox x:Name="WarningDelayBox" Grid.Row="4" Grid.Column="1" Minimum="0" Maximum="60" ValueChanged="OnNumberChanged" />
+                  <TextBlock Grid.Row="4" Grid.Column="2" Text="s" Style="{StaticResource Unit}" />
+                </Grid>
+                <TextBlock Text="Empty fields follow the device's limits." Style="{StaticResource Note}" />
+                <CheckBox x:Name="AllowDismissCheckBox" Content="Allow dismissing warnings" Click="OnSettingClicked" />
+                <Border Padding="10,8" CornerRadius="8" BorderThickness="1" Background="#3A1614" BorderBrush="#6E2A25">
+                  <Grid ColumnSpacing="8">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="Auto" />
+                      <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Path Width="16" Height="16" VerticalAlignment="Top" Stroke="#FF8A80" StrokeThickness="1.6"
+                          Data="M8,1.8 L15,14 L1,14 Z M8,6 L8,10 M8,11.8 L8,12.2" />
+                    <TextBlock Grid.Column="1" FontSize="12" LineHeight="16" Foreground="#FFD0CC" TextWrapping="Wrap"
+                               Text="Dangerous. A dismissed warning stays silent until readings drop back below it. Alarms and actions are never dismissed." />
+                  </Grid>
+                </Border>
+              </StackPanel>
+            </Border>
+
+            <Border Grid.Row="1" Style="{StaticResource Card}">
+              <StackPanel Spacing="4">
+                <TextBlock Text="Notifications" Style="{StaticResource CardTitle}" Margin="0,0,0,4" />
+                <CheckBox x:Name="ShowToastsCheckBox" Content="Show toasts for warnings and alarms" Click="OnSettingClicked" />
+                <CheckBox x:Name="WarnOnDisconnectCheckBox" Content="Warn when the device is disconnected" Click="OnSettingClicked" />
+              </StackPanel>
+            </Border>
+
+            <Border Grid.Row="2" Style="{StaticResource Card}">
+              <StackPanel Spacing="8">
+                <TextBlock Text="Refresh rates" Style="{StaticResource CardTitle}" />
+                <Grid RowSpacing="4" ColumnSpacing="8">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="64" />
+                    <ColumnDefinition Width="24" />
+                  </Grid.ColumnDefinitions>
+                  <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                  </Grid.RowDefinitions>
+                  <TextBlock Text="Read the device every" Style="{StaticResource Label}" />
+                  <muxc:NumberBox x:Name="ReadIntervalBox" Grid.Column="1" Minimum="100" Maximum="5000" ValueChanged="OnNumberChanged" />
+                  <TextBlock Grid.Column="2" Text="ms" Style="{StaticResource Unit}" />
+                  <TextBlock Grid.Row="1" Text="During a warning or alarm" Style="{StaticResource Label}" />
+                  <muxc:NumberBox x:Name="AlertReadIntervalBox" Grid.Row="1" Grid.Column="1" Minimum="100" Maximum="5000" ValueChanged="OnNumberChanged" />
+                  <TextBlock Grid.Row="1" Grid.Column="2" Text="ms" Style="{StaticResource Unit}" />
+                  <TextBlock Grid.Row="2" Text="Update the display every" Style="{StaticResource Label}" />
+                  <muxc:NumberBox x:Name="DisplayIntervalBox" Grid.Row="2" Grid.Column="1" Minimum="100" Maximum="5000" ValueChanged="OnNumberChanged" />
+                  <TextBlock Grid.Row="2" Grid.Column="2" Text="ms" Style="{StaticResource Unit}" />
+                </Grid>
+                <TextBlock Text="Alarms and actions follow the read rate, whatever the display rate." Style="{StaticResource Note}" />
+              </StackPanel>
+            </Border>
+          </Grid>
+
+          <!-- GPU, actions, timeline -->
+          <Grid Grid.Column="2" RowSpacing="12">
+            <Grid.RowDefinitions>
+              <RowDefinition Height="Auto" />
+              <RowDefinition Height="Auto" />
+              <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <Border x:Name="GpuCard" Style="{StaticResource Card}" Visibility="Collapsed">
+              <StackPanel Spacing="8">
+                <Grid ColumnSpacing="10">
+                  <TextBlock Text="GPU to watch" Style="{StaticResource CardTitle}" />
+                  <ComboBox x:Name="GpuComboBox" Width="230" HorizontalAlignment="Right" SelectionChanged="OnSelectionChanged" />
+                </Grid>
+                <TextBlock Text="Its load starts the &quot;Protected&quot; notice and picks the app to close." Style="{StaticResource Note}" />
+              </StackPanel>
+            </Border>
+
+            <Border Grid.Row="1" Style="{StaticResource Card}">
+              <StackPanel Spacing="6">
+                <TextBlock Text="When a device limit is exceeded" Style="{StaticResource CardTitle}" Margin="0,0,0,2" />
+                <CheckBox x:Name="SoundAlarmCheckBox" Content="Sound the alarm" Click="OnSettingClicked" />
+                <TextBlock Margin="28,-6,0,0" Text="Stops by itself once readings are normal again." Style="{StaticResource Note}" />
+                <Border Style="{StaticResource Separator}" />
+                <CheckBox x:Name="CloseAppCheckBox" Content="Close the GPU-heavy app" FontWeight="SemiBold" Click="OnSettingClicked" />
+                <Grid x:Name="ClosePanel" Margin="28,0,0,0" RowSpacing="4" ColumnSpacing="8">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="56" />
+                    <ColumnDefinition Width="52" />
+                  </Grid.ColumnDefinitions>
+                  <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                  </Grid.RowDefinitions>
+                  <TextBlock Text="Ask it to close after" Style="{StaticResource DimLabel}" />
+                  <muxc:NumberBox x:Name="CloseDelayBox" Grid.Column="1" Minimum="0" Maximum="60" ValueChanged="OnNumberChanged" />
+                  <TextBlock Grid.Column="2" Text="s" Style="{StaticResource Unit}" />
+                  <TextBlock Grid.Row="1" Text="Kill if still over after" Style="{StaticResource DimLabel}" />
+                  <muxc:NumberBox x:Name="KillDelayBox" Grid.Row="1" Grid.Column="1" Minimum="0" Maximum="60" ValueChanged="OnNumberChanged" />
+                  <TextBlock Grid.Row="1" Grid.Column="2" Text="s more" Style="{StaticResource Unit}" />
+                </Grid>
+                <Grid Margin="28,0,0,0">
+                  <TextBlock Text="Which app" Style="{StaticResource DimLabel}" />
+                  <ComboBox x:Name="CloseTargetComboBox" Width="170" HorizontalAlignment="Right" SelectionChanged="OnSelectionChanged">
+                    <x:String>Highest GPU usage</x:String>
+                    <x:String>Foreground app</x:String>
+                  </ComboBox>
+                </Grid>
+                <Border Style="{StaticResource Separator}" />
+                <CheckBox x:Name="ShutDownCheckBox" Content="Shut down the PC" FontWeight="SemiBold" Click="OnSettingClicked" />
+                <Grid x:Name="ShutdownPanel" Margin="28,0,0,0" ColumnSpacing="8">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="56" />
+                    <ColumnDefinition Width="52" />
+                  </Grid.ColumnDefinitions>
+                  <TextBlock Text="If still over after" Style="{StaticResource DimLabel}" />
+                  <muxc:NumberBox x:Name="ShutdownDelayBox" Grid.Column="1" Minimum="0" Maximum="120" ValueChanged="OnNumberChanged" />
+                  <TextBlock Grid.Column="2" Text="s" Style="{StaticResource Unit}" />
+                </Grid>
+                <TextBlock Margin="28,0,0,0" Text="Forced. Empty follows the device's own power-off delay." Style="{StaticResource Note}" />
+              </StackPanel>
+            </Border>
+
+            <Border Grid.Row="2" Style="{StaticResource Card}">
+              <StackPanel Spacing="6">
+                <TextBlock Text="After the limit is first exceeded" FontSize="12" FontWeight="SemiBold" Foreground="#A3A3A3" />
+                <Canvas x:Name="TimelineCanvas" Height="40" SizeChanged="OnTimelineSizeChanged">
+                  <Border x:Name="TimelineBar" Canvas.Top="7" Height="4" CornerRadius="2" Background="#3A3A3E" />
+                </Canvas>
+                <TextBlock x:Name="TimelineNoteText" Style="{StaticResource Note}" />
+              </StackPanel>
+            </Border>
+          </Grid>
+        </Grid>
+      </ContentControl>
+
+      <!-- Debug builds, in the window: the widget in sample states, as Game Bar cannot be screen-captured -->
+      <StackPanel x:Name="PreviewPanel" Padding="24,0,24,24" Spacing="8" Visibility="Collapsed">
+        <TextBlock Text="Widget previews (debug)" FontSize="12" Foreground="#A3A3A3" />
+        <StackPanel Orientation="Horizontal" Spacing="16">
+          <Frame x:Name="PreviewFullNormal" Width="340" Height="178" VerticalAlignment="Top" />
+          <Frame x:Name="PreviewFullAlarm" Width="340" Height="178" VerticalAlignment="Top" />
+          <Frame x:Name="PreviewFullDisconnected" Width="340" Height="178" VerticalAlignment="Top" />
+        </StackPanel>
+        <StackPanel Orientation="Horizontal" Spacing="16" Padding="16" Background="#34465A" HorizontalAlignment="Left">
+          <Frame x:Name="PreviewPinnedNormal" Width="340" Height="140" VerticalAlignment="Top" />
+          <Frame x:Name="PreviewPinnedAlarm" Width="340" Height="140" VerticalAlignment="Top" />
+        </StackPanel>
       </StackPanel>
     </StackPanel>
-  </Grid>
+  </ScrollViewer>
 </Page>

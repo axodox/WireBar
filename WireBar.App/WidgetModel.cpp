@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "WidgetModel.h"
+#include "LiveText.h"
 
 using namespace std;
 using namespace WireBar::Device;
@@ -7,12 +8,6 @@ using namespace WireBar::Device;
 namespace
 {
   using namespace WireBar;
-
-  //"10.5", "55": a decimal only where it says something
-  wstring FormatLimit(float value)
-  {
-    return value == floor(value) ? std::format(L"{:.0f}", value) : std::format(L"{:.1f}", value);
-  }
 
   wstring GetShortSensorName(TemperatureSensor sensor)
   {
@@ -41,7 +36,7 @@ namespace
 
     if (limit > 0.f)
     {
-      result.Limit = std::format(L"limit {} {}", FormatLimit(limit), unit);
+      result.Limit = std::format(L"limit {} {}", FormatNumber(limit), unit);
       result.Ratio = clamp(value / limit, 0.f, 1.f);
       if (value > limit) result.Level = AlertLevel::Alarm;
     }
@@ -63,28 +58,28 @@ namespace
     auto current = sensors.PinCurrents[pin];
     if ((limits.WireCurrent > 0.f && current > limits.WireCurrent) || hasFault(DeviceFaults::WireOverCurrent))
     {
-      return make(std::format(L"Wire {} over limit · {:.1f} A", pin + 1, current), std::format(L"Limit {} A.", FormatLimit(limits.WireCurrent)));
+      return make(std::format(L"Wire {} over limit · {:.1f} A", pin + 1, current), std::format(L"Limit {} A.", FormatNumber(limits.WireCurrent)));
     }
 
     if ((limits.Power > 0.f && sensors.TotalPower > limits.Power) || hasFault(DeviceFaults::OverPower))
     {
-      return make(std::format(L"Power over limit · {:.0f} W", sensors.TotalPower), std::format(L"Limit {} W.", FormatLimit(limits.Power)));
+      return make(std::format(L"Power over limit · {:.0f} W", sensors.TotalPower), std::format(L"Limit {} W.", FormatNumber(limits.Power)));
     }
 
     if ((limits.TotalCurrent > 0.f && sensors.TotalCurrent > limits.TotalCurrent) || hasFault(DeviceFaults::OverCurrent))
     {
-      return make(std::format(L"Current over limit · {:.1f} A", sensors.TotalCurrent), std::format(L"Limit {} A in all.", FormatLimit(limits.TotalCurrent)));
+      return make(std::format(L"Current over limit · {:.1f} A", sensors.TotalCurrent), std::format(L"Limit {} A in all.", FormatNumber(limits.TotalCurrent)));
     }
 
     auto temperature = sensors.HighestTemperature();
     if ((limits.Temperature > 0.f && temperature > limits.Temperature) || hasFault(DeviceFaults::SensorOverTemperature))
     {
-      return make(std::format(L"Temperature over limit · {:.1f} °C", temperature), std::format(L"Limit {} °C.", FormatLimit(limits.Temperature)));
+      return make(std::format(L"Temperature over limit · {:.1f} °C", temperature), std::format(L"Limit {} °C.", FormatNumber(limits.Temperature)));
     }
 
     if (hasFault(DeviceFaults::CurrentImbalance))
     {
-      return make(L"Wire currents unbalanced", std::format(L"More than {} % apart above {} A.", limits.CurrentImbalance, FormatLimit(limits.CurrentImbalanceMinLoad)));
+      return make(L"Wire currents unbalanced", std::format(L"More than {} % apart above {} A.", limits.CurrentImbalance, FormatNumber(limits.CurrentImbalanceMinLoad)));
     }
 
     if (hasFault(DeviceFaults::ChipOverTemperature))

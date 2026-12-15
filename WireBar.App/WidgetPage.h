@@ -45,6 +45,7 @@ namespace winrt::WireBar::implementation
     std::array<BannerView, 2> _bannerViews;
     std::optional<::WireBar::BannerIcon> _bannerIcon;
     bool _isPinnedPreview = false;
+    std::optional<uint8_t> _stripOpacity;
 
     Microsoft::Gaming::XboxGameBar::XboxGameBarWidget::SettingsClicked_revoker _settingsClickedRevoker;
     Microsoft::Gaming::XboxGameBar::XboxGameBarWidget::VisibleChanged_revoker _visibleChangedRevoker;
