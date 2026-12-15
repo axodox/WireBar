@@ -1,0 +1,5 @@
+#Text files are stored with LF and checked out with CRLF, whatever editor or script wrote them
+* text=auto eol=crlf
+*.png binary
+*.ico binary
+*.pfx binary
