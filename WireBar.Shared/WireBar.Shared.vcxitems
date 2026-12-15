@@ -16,6 +16,8 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="$(MSBuildThisFileDirectory)SharedIncludes.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)Alerts\AlertData.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)Alerts\AlertText.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Device\DeviceData.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Gpu\GpuList.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Ipc\Messages.h" />
@@ -25,6 +27,8 @@
     <ClInclude Include="$(MSBuildThisFileDirectory)Settings\UserSettings.h" />
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="$(MSBuildThisFileDirectory)Alerts\AlertData.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)Alerts\AlertText.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)Device\DeviceData.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)Gpu\GpuList.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)Ipc\Messages.cpp" />

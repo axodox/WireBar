@@ -3,7 +3,6 @@
 #if __has_include("WidgetPage.g.cpp")
 #include "WidgetPage.g.cpp"
 #endif
-#include "Snapshot.h"
 
 using namespace Axodox::Infrastructure;
 using namespace std;
@@ -84,8 +83,6 @@ namespace winrt::WireBar::implementation
   {
     FindViews();
 
-    if (TryStartPreview(e.Parameter())) return;
-
     _widget = e.Parameter().try_as<XboxGameBarWidget>();
     if (_widget)
     {
@@ -99,9 +96,6 @@ namespace winrt::WireBar::implementation
       Dispatcher(),
       [weak = get_weak()](LiveState const& state) {
         if (auto self = weak.get()) self->Refresh(state);
-      },
-      [weak = get_weak()] {
-        if (auto self = weak.get()) SaveSnapshotAsync(self->Root(), L"Snapshot-Widget");
       });
   }
 
@@ -158,32 +152,9 @@ namespace winrt::WireBar::implementation
     });
   }
 
-  bool WidgetPage::TryStartPreview(IInspectable const& parameter)
-  {
-#ifdef _DEBUG
-    auto text = unbox_value_or<hstring>(parameter, L"");
-    if (!text.starts_with(L"preview:")) return false;
-
-    wstring_view view{ text };
-    _isPinnedPreview = view.find(L":pinned") != wstring_view::npos;
-
-    auto preview = PreviewState::Normal;
-    if (view.ends_with(L":alarm")) preview = PreviewState::Alarm;
-    if (view.ends_with(L":disconnected")) preview = PreviewState::Disconnected;
-
-    UpdateLayout();
-    Refresh(MakePreviewState(preview));
-    return true;
-#else
-    (void)parameter;
-    return false;
-#endif
-  }
-
   void WidgetPage::UpdateLayout()
   {
-    //Outside Game Bar (the previews) the full view, unless asked otherwise
-    auto isPinned = _widget ? _widget.GameBarDisplayMode() == XboxGameBarDisplayMode::PinnedOnly : _isPinnedPreview;
+    auto isPinned = _widget && _widget.GameBarDisplayMode() == XboxGameBarDisplayMode::PinnedOnly;
 
     FullView().Visibility(isPinned ? Visibility::Collapsed : Visibility::Visible);
     PinnedView().Visibility(isPinned ? Visibility::Visible : Visibility::Collapsed);
@@ -218,6 +189,64 @@ namespace winrt::WireBar::implementation
     auto isIconChanged = icon != _bannerIcon;
     _bannerIcon = icon;
     for (auto& view : _bannerViews) ApplyBanner(view, model.Banner, isIconChanged);
+
+    ApplyButtons(model);
+    EnsureHeight();
+  }
+
+  void WidgetPage::ApplyButtons(WidgetModel const& model)
+  {
+    //The visible ones share the row: one spans it, two split it
+    vector<Controls::Button> visible;
+    for (auto [button, isVisible] : { pair{ CloseNowButton(), model.CanCloseNow }, pair{ MuteButton(), model.CanMute }, pair{ DismissButton(), model.CanDismiss } })
+    {
+      button.Visibility(isVisible ? Visibility::Visible : Visibility::Collapsed);
+      if (isVisible) visible.push_back(button);
+    }
+
+    for (size_t index = 0; index < visible.size(); index++)
+    {
+      Controls::Grid::SetColumn(visible[index], int32_t(min(index, size_t(1))));
+      Controls::Grid::SetColumnSpan(visible[index], visible.size() == 1 ? 2 : 1);
+    }
+
+    AlertButtons().Visibility(visible.empty() ? Visibility::Collapsed : Visibility::Visible);
+  }
+
+  void WidgetPage::EnsureHeight()
+  {
+    //An alert must not be cut off: the widget grows to fit it, and is left at that size
+    if (!_widget || FullView().Visibility() != Visibility::Visible) return;
+
+    auto bounds = Window::Current().Bounds();
+    FullView().Measure(Size(bounds.Width, numeric_limits<float>::infinity()));
+    auto height = ceil(FullView().DesiredSize().Height);
+    if (height <= bounds.Height + 0.5f || height <= _requestedHeight) return;
+
+    _requestedHeight = height;
+    _logger.log(log_severity::information, "Growing the widget to {:.0f} px for its content.", height);
+    _widget.TryResizeWindowAsync(Size(bounds.Width, height));
+  }
+
+  void WidgetPage::OnCloseNowClicked(IInspectable const& /*sender*/, RoutedEventArgs const& /*e*/)
+  {
+    SendAlertCommand(Alerts::AlertCommand::CloseNow);
+  }
+
+  void WidgetPage::OnMuteClicked(IInspectable const& /*sender*/, RoutedEventArgs const& /*e*/)
+  {
+    SendAlertCommand(Alerts::AlertCommand::Mute);
+  }
+
+  void WidgetPage::OnDismissClicked(IInspectable const& /*sender*/, RoutedEventArgs const& /*e*/)
+  {
+    SendAlertCommand(Alerts::AlertCommand::DismissWarning);
+  }
+
+  void WidgetPage::SendAlertCommand(Alerts::AlertCommand command)
+  {
+    _logger.log(log_severity::information, "Alert command {}.", int(command));
+    dependencies.resolve<LiveLink>()->SendAlertCommand(command);
   }
 
   void WidgetPage::ApplyMetric(MetricView const& view, MetricModel const& model, bool hasMetrics)

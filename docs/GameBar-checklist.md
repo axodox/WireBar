@@ -1,7 +1,7 @@
 # Game Bar checklist (spike)
 
 Game Bar cannot be screen-captured or driven from scripts, so these steps need a person. Every step leaves its trace in
-the logs and snapshots in `%LOCALAPPDATA%\Packages\Axodox.WireBar_asy5p9gk2jzay\LocalState`, which Claude reads
+the logs in `%LOCALAPPDATA%\Packages\Axodox.WireBar_asy5p9gk2jzay\LocalState`, which Claude reads
 afterwards, so there is nothing to copy back: only note what you saw where it differs from the expected result.
 
 The spike's tray app sends a made-up power reading, around 575 W, once a second: there is no device code yet.
@@ -22,11 +22,7 @@ is not, start WireBar from Start.
    Expected: a regular window opens with "Opened as a window" and the live value, and the pinned widget keeps updating.
    With the window still open, open Game Bar and press the widget's gear button again: the settings widget must still
    open in Game Bar.
-5. **Snapshots.** Game Bar hides the tray while it is open, so either let Claude take them (keep Game Bar open with the
-   widget and the settings widget, and say so: Claude runs `WireBar.exe /snapshot`), or right-click the tray icon, pick
-   "Save snapshots in 10 seconds (debug)", and open Game Bar within that time.
-   Expected: `Snapshot-Widget.png`, `Snapshot-SettingsWidget.png` and `Snapshot-SettingsWindow.png` appear in LocalState.
-6. **Tray restarted by the widget.** Exit WireBar from the tray menu. In Game Bar, close the widget (its X), then open
+5. **Tray restarted by the widget.** Exit WireBar from the tray menu. In Game Bar, close the widget (its X), then open
    it again from the Widgets menu: the widget starts the tray app only when Game Bar activates it.
    Expected: the tray icon comes back within a few seconds and the widget shows "Connected" again.
 

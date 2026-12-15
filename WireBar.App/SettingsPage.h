@@ -57,7 +57,6 @@ namespace winrt::WireBar::implementation
     void CreateTimeline();
     void UpdateDependents(::WireBar::Settings::UserSettings const& settings);
     void UpdateTimeline(::WireBar::Settings::UserSettings const& settings);
-    void ShowPreviews();
   };
 }
 

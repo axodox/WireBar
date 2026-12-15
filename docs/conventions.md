@@ -40,10 +40,13 @@ Unpaint, Lux and axodox-common do. This page lists only what WireBar adds to the
 
 * Every process logs to the package's LocalState: `Tray.log`, `App-GameBar.log`, `App-Window.log`. Debug builds log at
   debug level.
-* Game Bar cannot be screen-captured, so its views are checked with snapshots: `WireBar.exe /snapshot` (or the tray
-  menu's Save snapshots, also delayed by 10 seconds, as Game Bar hides the tray while open) makes every connected view
-  save a PNG of itself to LocalState (`Snapshot-Widget.png`,
-  `Snapshot-SettingsWidget.png`, `Snapshot-SettingsWindow.png`).
+* UI tests run in a SecondShell session, which can capture Game Bar too, so they don't disturb the desktop. Toasts are
+  the exception: they don't work in a SecondShell session.
+* With the environment variable `WIREBAR_DEBUG=1`, the tray menu can simulate a warning or an alarm, as can starting
+  `WireBar.exe /simulate:warning`, `/simulate:alarm` or `/simulate:off` beside the running tray app. They change the
+  readings as if over a threshold; a simulated alarm's actions are only logged. Turn the siren off in settings first.
+* WireBar registers no URI scheme: nothing outside the PC's own programs, such as a website, can drive it. The toasts'
+  buttons reach the tray app through its toast activator (COM), the way Windows provides for packaged desktop apps.
 
 ## Building and versions
 

@@ -1,11 +1,11 @@
 #pragma once
 #include "LiveLink.h"
+#include "Alerts/AlertText.h"
 
 //The texts the views share for the live state
 namespace WireBar
 {
-  //"10.5", "55": a decimal only where it says something
-  std::wstring FormatNumber(float value);
+  using Alerts::FormatNumber;
 
   //"10.5 A", or "—" when zero, as for an unknown limit
   std::wstring FormatQuantity(float value, std::wstring_view unit);

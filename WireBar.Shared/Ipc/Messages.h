@@ -1,5 +1,6 @@
 #pragma once
 #include "SharedIncludes.h"
+#include "Alerts/AlertData.h"
 #include "Device/DeviceData.h"
 #include "Settings/UserSettings.h"
 
@@ -13,9 +14,10 @@ namespace WireBar::Ipc
     Hello,
     DeviceState,
     Reading,
-    SnapshotRequest,
     Settings,
-    LimitsRequest
+    LimitsRequest,
+    AlertState,
+    AlertCommand
   };
 
   //Sent by a client once it is connected; the tray app answers with the device's state and its last reading
@@ -38,18 +40,28 @@ namespace WireBar::Ipc
   //Sent by the tray app on hello and on every change; sent by a client to change them, as a whole
   using SettingsMessage = Settings::UserSettings;
 
+  //Sent by the tray app when the alert changes, at every read while there is one, and on hello
+  using AlertStateMessage = Alerts::AlertState;
+
+  //Sent by a client for the widget's buttons
+  using AlertCommandMessage = Alerts::AlertCommand;
+
   MessageType GetMessageType(std::span<const uint8_t> message);
 
   std::vector<uint8_t> Serialize(const HelloMessage& message);
   std::vector<uint8_t> Serialize(const DeviceStateMessage& message);
   std::vector<uint8_t> Serialize(const ReadingMessage& message);
   std::vector<uint8_t> Serialize(const SettingsMessage& message);
-  std::vector<uint8_t> SerializeSnapshotRequest();
+  std::vector<uint8_t> Serialize(const AlertStateMessage& message);
+  std::vector<uint8_t> Serialize(AlertCommandMessage message);
   std::vector<uint8_t> SerializeLimitsRequest(); //by a client, to have the device's limits read again
 
   HelloMessage DeserializeHello(std::span<const uint8_t> message);
   DeviceStateMessage DeserializeDeviceState(std::span<const uint8_t> message);
   ReadingMessage DeserializeReading(std::span<const uint8_t> message);
+
+  AlertStateMessage DeserializeAlertState(std::span<const uint8_t> message);
+  AlertCommandMessage DeserializeAlertCommand(std::span<const uint8_t> message);
 
   //Values out of range are corrected, see UserSettings::Validate
   SettingsMessage DeserializeSettings(std::span<const uint8_t> message);

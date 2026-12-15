@@ -6,11 +6,6 @@ using namespace WireBar::Device;
 
 namespace WireBar
 {
-  wstring FormatNumber(float value)
-  {
-    return value == floor(value) ? std::format(L"{:.0f}", value) : std::format(L"{:.1f}", value);
-  }
-
   wstring FormatQuantity(float value, wstring_view unit)
   {
     return value > 0.f ? std::format(L"{} {}", FormatNumber(value), unit) : L"—";

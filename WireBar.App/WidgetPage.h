@@ -6,14 +6,17 @@
 namespace winrt::WireBar::implementation
 {
   //The Game Bar widget: the full view while Game Bar is open, the compact strip when pinned over a game. Navigated to
-  //with the XboxGameBarWidget; in Debug builds also with "preview:<full|pinned>:<normal|alarm|disconnected>", to show a
-  //sample state outside Game Bar.
+  //with the XboxGameBarWidget.
   struct WidgetPage : WidgetPageT<WidgetPage>
   {
     WidgetPage() = default;
 
     void OnNavigatedTo(Windows::UI::Xaml::Navigation::NavigationEventArgs const& e);
     void OnNavigatedFrom(Windows::UI::Xaml::Navigation::NavigationEventArgs const& e);
+
+    void OnCloseNowClicked(Windows::Foundation::IInspectable const& sender, Windows::UI::Xaml::RoutedEventArgs const& e);
+    void OnMuteClicked(Windows::Foundation::IInspectable const& sender, Windows::UI::Xaml::RoutedEventArgs const& e);
+    void OnDismissClicked(Windows::Foundation::IInspectable const& sender, Windows::UI::Xaml::RoutedEventArgs const& e);
 
   private:
     inline static const Axodox::Infrastructure::logger _logger{ "WidgetPage" };
@@ -44,7 +47,7 @@ namespace winrt::WireBar::implementation
     std::array<MetricView, 3> _metricViews;
     std::array<BannerView, 2> _bannerViews;
     std::optional<::WireBar::BannerIcon> _bannerIcon;
-    bool _isPinnedPreview = false;
+    float _requestedHeight = 0.f;
     std::optional<uint8_t> _stripOpacity;
 
     Microsoft::Gaming::XboxGameBar::XboxGameBarWidget::SettingsClicked_revoker _settingsClickedRevoker;
@@ -56,11 +59,13 @@ namespace winrt::WireBar::implementation
 
     void FindViews();
     void SubscribeToWidget();
-    bool TryStartPreview(Windows::Foundation::IInspectable const& parameter);
 
     void UpdateLayout();
     void Refresh(::WireBar::LiveState const& state);
     void ApplyMetric(MetricView const& view, ::WireBar::MetricModel const& model, bool hasMetrics);
+    void ApplyButtons(::WireBar::WidgetModel const& model);
+    void EnsureHeight();
+    void SendAlertCommand(::WireBar::Alerts::AlertCommand command);
     void ApplyBanner(BannerView const& view, std::optional<::WireBar::BannerModel> const& model, bool isIconChanged);
 
     void LogWidgetState(std::string_view reason) const;

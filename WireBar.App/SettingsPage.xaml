@@ -40,16 +40,20 @@
       <Setter Property="HorizontalAlignment" Value="Right" />
       <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
     </Style>
+    <!-- Numbers right-aligned, placeholder and caret included -->
     <Style TargetType="muxc:NumberBox">
+      <Setter Property="FlowDirection" Value="RightToLeft" />
+      <Setter Property="TextReadingOrder" Value="DetectFromContent" />
       <Setter Property="SpinButtonPlacementMode" Value="Hidden" />
       <Setter Property="ValidationMode" Value="InvalidInputOverwritten" />
       <Setter Property="MinWidth" Value="0" />
     </Style>
-    <Style TargetType="ComboBox">
+    <!-- Implicit styles build on WinUI's, which carry the Windows 11 look -->
+    <Style TargetType="ComboBox" BasedOn="{StaticResource DefaultComboBoxStyle}">
       <Setter Property="Height" Value="28" />
       <Setter Property="FontSize" Value="13" />
     </Style>
-    <Style TargetType="CheckBox">
+    <Style TargetType="CheckBox" BasedOn="{StaticResource DefaultCheckBoxStyle}">
       <Setter Property="MinWidth" Value="0" />
       <Setter Property="MinHeight" Value="28" />
     </Style>
@@ -58,7 +62,7 @@
       <Setter Property="Margin" Value="0,4" />
       <Setter Property="Background" Value="#34343A" />
     </Style>
-    <Style x:Key="Segment" TargetType="ToggleButton">
+    <Style x:Key="Segment" TargetType="ToggleButton" BasedOn="{StaticResource DefaultToggleButtonStyle}">
       <Setter Property="Height" Value="28" />
       <Setter Property="Padding" Value="12,0" />
       <Setter Property="FontSize" Value="12" />
@@ -134,17 +138,17 @@
                 <TextBlock Text="Pinned overlay" Style="{StaticResource CardTitle}" />
                 <Grid>
                   <TextBlock Text="Show values" Style="{StaticResource Label}" />
-                  <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="2">
+                  <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                     <ToggleButton x:Name="OverlayAlwaysButton" Content="Always" Style="{StaticResource Segment}" CornerRadius="4,0,0,4" Click="OnOverlayModeClicked" />
                     <ToggleButton x:Name="OverlayAmbientButton" Content="Ambient" Style="{StaticResource Segment}" CornerRadius="0,4,4,0" Click="OnOverlayModeClicked" />
                   </StackPanel>
                 </Grid>
                 <TextBlock Text="Ambient: hidden until a warning or alarm, and stays up until it clears." Style="{StaticResource Note}" />
-                <CheckBox x:Name="ShowNoticeCheckBox" Margin="24,0,0,0" Content="Show &quot;Protected&quot; when a game starts" Click="OnSettingClicked" />
-                <Grid x:Name="NoticePanel" Margin="48,0,0,0" RowSpacing="4" ColumnSpacing="8">
+                <CheckBox x:Name="ShowNoticeCheckBox" Content="Show protected splash screen" Click="OnSettingClicked" />
+                <Grid x:Name="NoticePanel" Margin="28,0,0,0" RowSpacing="4" ColumnSpacing="8">
                   <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="56" />
+                    <ColumnDefinition Width="88" />
                     <ColumnDefinition Width="24" />
                   </Grid.ColumnDefinitions>
                   <Grid.RowDefinitions>
@@ -194,7 +198,7 @@
                 <Grid RowSpacing="4" ColumnSpacing="8">
                   <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="64" />
+                    <ColumnDefinition Width="88" />
                     <ColumnDefinition Width="24" />
                   </Grid.ColumnDefinitions>
                   <Grid.RowDefinitions>
@@ -251,7 +255,7 @@
                 <Grid RowSpacing="4" ColumnSpacing="8">
                   <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="64" />
+                    <ColumnDefinition Width="88" />
                     <ColumnDefinition Width="24" />
                   </Grid.ColumnDefinitions>
                   <Grid.RowDefinitions>
@@ -288,7 +292,7 @@
                   <TextBlock Text="GPU to watch" Style="{StaticResource CardTitle}" />
                   <ComboBox x:Name="GpuComboBox" Width="230" HorizontalAlignment="Right" SelectionChanged="OnSelectionChanged" />
                 </Grid>
-                <TextBlock Text="Its load starts the &quot;Protected&quot; notice and picks the app to close." Style="{StaticResource Note}" />
+                <TextBlock Text="Its load starts the protected splash screen and picks the app to close." Style="{StaticResource Note}" />
               </StackPanel>
             </Border>
 
@@ -302,7 +306,7 @@
                 <Grid x:Name="ClosePanel" Margin="28,0,0,0" RowSpacing="4" ColumnSpacing="8">
                   <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="56" />
+                    <ColumnDefinition Width="88" />
                     <ColumnDefinition Width="52" />
                   </Grid.ColumnDefinitions>
                   <Grid.RowDefinitions>
@@ -328,7 +332,7 @@
                 <Grid x:Name="ShutdownPanel" Margin="28,0,0,0" ColumnSpacing="8">
                   <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="56" />
+                    <ColumnDefinition Width="88" />
                     <ColumnDefinition Width="52" />
                   </Grid.ColumnDefinitions>
                   <TextBlock Text="If still over after" Style="{StaticResource DimLabel}" />
@@ -351,20 +355,6 @@
           </Grid>
         </Grid>
       </ContentControl>
-
-      <!-- Debug builds, in the window: the widget in sample states, as Game Bar cannot be screen-captured -->
-      <StackPanel x:Name="PreviewPanel" Padding="24,0,24,24" Spacing="8" Visibility="Collapsed">
-        <TextBlock Text="Widget previews (debug)" FontSize="12" Foreground="#A3A3A3" />
-        <StackPanel Orientation="Horizontal" Spacing="16">
-          <Frame x:Name="PreviewFullNormal" Width="340" Height="178" VerticalAlignment="Top" />
-          <Frame x:Name="PreviewFullAlarm" Width="340" Height="178" VerticalAlignment="Top" />
-          <Frame x:Name="PreviewFullDisconnected" Width="340" Height="178" VerticalAlignment="Top" />
-        </StackPanel>
-        <StackPanel Orientation="Horizontal" Spacing="16" Padding="16" Background="#34465A" HorizontalAlignment="Left">
-          <Frame x:Name="PreviewPinnedNormal" Width="340" Height="140" VerticalAlignment="Top" />
-          <Frame x:Name="PreviewPinnedAlarm" Width="340" Height="140" VerticalAlignment="Top" />
-        </StackPanel>
-      </StackPanel>
     </StackPanel>
   </ScrollViewer>
 </Page>

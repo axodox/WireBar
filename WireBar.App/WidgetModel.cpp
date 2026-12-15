@@ -44,50 +44,31 @@ namespace
     return result;
   }
 
-  //The first limit exceeded, by the readings or by the device's own live fault bits
-  optional<BannerModel> FindAlarm(const SensorReading& sensors, const DeviceLimits& limits)
+  BannerModel MakeAlertBanner(const Alerts::AlertState& alert)
   {
-    auto make = [&](wstring title, wstring line) {
-      return BannerModel{ .Level = AlertLevel::Alarm, .Icon = BannerIcon::Alarm, .Title = move(title), .Lines = { move(line) } };
+    auto text = Alerts::MakeAlertText(alert);
+    return BannerModel{
+      .Level = alert.Level,
+      .Icon = alert.Level == AlertLevel::Alarm ? BannerIcon::Alarm : BannerIcon::Warning,
+      .Title = text.Title,
+      .Lines = text.Lines()
     };
+  }
 
-    auto faults = sensors.FaultStatus;
-    auto hasFault = [faults](DeviceFaults fault) { return (faults & uint16_t(fault)) != 0; };
-
-    auto pin = sensors.HighestCurrentPin();
-    auto current = sensors.PinCurrents[pin];
-    if ((limits.WireCurrent > 0.f && current > limits.WireCurrent) || hasFault(DeviceFaults::WireOverCurrent))
+  //The column the alert is about, if any
+  optional<size_t> GetMetricIndex(Alerts::AlertCause cause)
+  {
+    switch (cause)
     {
-      return make(std::format(L"Wire {} over limit · {:.1f} A", pin + 1, current), std::format(L"Limit {} A.", FormatNumber(limits.WireCurrent)));
+    case Alerts::AlertCause::Power:
+      return 0;
+    case Alerts::AlertCause::WireCurrent:
+      return 1;
+    case Alerts::AlertCause::Temperature:
+      return 2;
+    default:
+      return nullopt;
     }
-
-    if ((limits.Power > 0.f && sensors.TotalPower > limits.Power) || hasFault(DeviceFaults::OverPower))
-    {
-      return make(std::format(L"Power over limit · {:.0f} W", sensors.TotalPower), std::format(L"Limit {} W.", FormatNumber(limits.Power)));
-    }
-
-    if ((limits.TotalCurrent > 0.f && sensors.TotalCurrent > limits.TotalCurrent) || hasFault(DeviceFaults::OverCurrent))
-    {
-      return make(std::format(L"Current over limit · {:.1f} A", sensors.TotalCurrent), std::format(L"Limit {} A in all.", FormatNumber(limits.TotalCurrent)));
-    }
-
-    auto temperature = sensors.HighestTemperature();
-    if ((limits.Temperature > 0.f && temperature > limits.Temperature) || hasFault(DeviceFaults::SensorOverTemperature))
-    {
-      return make(std::format(L"Temperature over limit · {:.1f} °C", temperature), std::format(L"Limit {} °C.", FormatNumber(limits.Temperature)));
-    }
-
-    if (hasFault(DeviceFaults::CurrentImbalance))
-    {
-      return make(L"Wire currents unbalanced", std::format(L"More than {} % apart above {} A.", limits.CurrentImbalance, FormatNumber(limits.CurrentImbalanceMinLoad)));
-    }
-
-    if (hasFault(DeviceFaults::ChipOverTemperature))
-    {
-      return make(L"WireView overheating", L"Its own chip is over temperature.");
-    }
-
-    return nullopt;
   }
 }
 
@@ -136,37 +117,23 @@ namespace WireBar
 
     result.Footer = std::format(L"Protected · {}", winrt::to_hstring(GetModelName(state.Device.Device.Model)).c_str());
     result.FooterDetail = std::format(L"{:.2f} V · {:.1f} A", sensors.AverageVoltage, sensors.TotalCurrent);
-    result.Banner = FindAlarm(sensors, limits);
-    return result;
-  }
 
-#ifdef _DEBUG
-  LiveState MakePreviewState(PreviewState preview)
-  {
-    LiveState result;
-    result.IsLinked = true;
-    result.Device.IsConnected = preview != PreviewState::Disconnected;
-    result.Device.HasDevice = true;
-    result.Device.Device = { .Model = DeviceModel::WireViewPro2, .FirmwareVersion = 5, .ConfigVersion = 2, .Port = "COM8" };
-    result.Device.Limits = { .Power = 660.f, .TotalCurrent = 55.f, .WireCurrent = 10.5f, .Temperature = 80.f, .CurrentImbalance = 40, .CurrentImbalanceMinLoad = 6.f, .PowerOffDelay = 10.f };
-
-    if (result.Device.IsConnected)
+    //The alert, as the tray app decided it
+    auto& alert = state.Alert;
+    if (alert.Level != AlertLevel::Normal)
     {
-      SensorReading sensors;
-      sensors.Temperatures = { 61.4f, 58.9f, numeric_limits<float>::quiet_NaN(), numeric_limits<float>::quiet_NaN() };
-      sensors.PinCurrents = { 7.9f, 8.0f, 8.1f, 7.8f, 8.3f, 8.0f };
-      if (preview == PreviewState::Alarm) sensors.PinCurrents[4] = 11.2f;
-      sensors.PinVoltages.fill(12.08f);
-      for (size_t pin = 0; pin < PinCount; pin++) sensors.PinPowers[pin] = sensors.PinVoltages[pin] * sensors.PinCurrents[pin];
-      for (auto current : sensors.PinCurrents) sensors.TotalCurrent += current;
-      for (auto power : sensors.PinPowers) sensors.TotalPower += power;
-      sensors.AverageVoltage = 12.08f;
-      sensors.PowerCapability = 600;
+      if (auto index = GetMetricIndex(alert.Cause))
+      {
+        auto& metric = result.Metrics[*index];
+        metric.Level = max(metric.Level, alert.Level);
+      }
 
-      result.Reading = Ipc::ReadingMessage{ .Sequence = 1, .Sensors = sensors };
+      result.Banner = MakeAlertBanner(alert);
+      result.CanCloseNow = alert.Level == AlertLevel::Alarm && !alert.TargetName.empty() && !alert.IsCloseRequested && !isnan(alert.CloseAt);
+      result.CanMute = alert.Level == AlertLevel::Alarm && alert.IsSoundOn && !alert.IsMuted;
+      result.CanDismiss = alert.Level == AlertLevel::Warning && alert.CanDismiss;
     }
 
     return result;
   }
-#endif
 }

@@ -10,6 +10,7 @@ namespace WireBar
     bool IsLinked = false;
     Device::DeviceState Device;
     std::optional<Ipc::ReadingMessage> Reading;
+    Alerts::AlertState Alert;
 
     //The defaults until the tray app sends them; the revision counts the times it did
     Settings::UserSettings Settings;
@@ -35,10 +36,12 @@ namespace WireBar
     //Has the tray app read the device's limits again
     void RequestLimits();
 
+    //For the widget's buttons
+    void SendAlertCommand(Alerts::AlertCommand command);
+
     //All raised on the pipe's threads; StateChanged for the link and the device, ReadingReceived for each reading
     Axodox::Infrastructure::event_publisher<LiveLink*> StateChanged;
     Axodox::Infrastructure::event_publisher<LiveLink*> ReadingReceived;
-    Axodox::Infrastructure::event_publisher<LiveLink*> SnapshotRequested;
 
   private:
     inline static const Axodox::Infrastructure::logger _logger{ "LiveLink" };

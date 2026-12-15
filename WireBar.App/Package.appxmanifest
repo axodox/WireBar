@@ -6,8 +6,9 @@
   xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
   xmlns:uap3="http://schemas.microsoft.com/appx/manifest/uap/windows10/3"
   xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
+  xmlns:com="http://schemas.microsoft.com/appx/manifest/com/windows10"
   xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
-  IgnorableNamespaces="uap uap3 desktop rescap">
+  IgnorableNamespaces="uap uap3 desktop com rescap">
 
   <Identity Name="Axodox.WireBar" Publisher="CN=Axodox" Version="0.1.0.0" />
 
@@ -35,6 +36,23 @@
         <desktop:Extension Category="windows.startupTask" Executable="WireBar.exe" EntryPoint="Windows.FullTrustApplication">
           <desktop:StartupTask TaskId="WireBar" Enabled="true" DisplayName="WireBar" />
         </desktop:Extension>
+        <!-- The widget starts the tray app under the Tray app's identity, which the toasts and their activator need -->
+        <desktop:Extension Category="windows.fullTrustProcess" Executable="WireBar.exe">
+          <desktop:FullTrustProcess>
+            <desktop:ParameterGroup GroupId="Background" Parameters="/background" />
+          </desktop:FullTrustProcess>
+        </desktop:Extension>
+        <!-- The toasts' buttons: Windows calls the running tray app's activator, or starts it to get one -->
+        <desktop:Extension Category="windows.toastNotificationActivation">
+          <desktop:ToastNotificationActivation ToastActivatorCLSID="3D243ED4-D5D9-463D-A0B0-CF20294AF0C2" />
+        </desktop:Extension>
+        <com:Extension Category="windows.comServer">
+          <com:ComServer>
+            <com:ExeServer Executable="WireBar.exe" Arguments="-ToastActivated" DisplayName="WireBar">
+              <com:Class Id="3D243ED4-D5D9-463D-A0B0-CF20294AF0C2" DisplayName="WireBar toast activator" />
+            </com:ExeServer>
+          </com:ComServer>
+        </com:Extension>
       </Extensions>
     </Application>
 
@@ -44,11 +62,6 @@
         <uap:SplashScreen Image="Assets\SplashScreen.png" />
       </uap:VisualElements>
       <Extensions>
-        <desktop:Extension Category="windows.fullTrustProcess" Executable="WireBar.exe">
-          <desktop:FullTrustProcess>
-            <desktop:ParameterGroup GroupId="Background" Parameters="/background" />
-          </desktop:FullTrustProcess>
-        </desktop:Extension>
         <uap3:Extension Category="windows.appExtension">
           <uap3:AppExtension Name="microsoft.gameBarUIExtension" Id="WireBar" DisplayName="WireBar" Description="WireView Pro II readings" PublicFolder="GameBar">
             <uap3:Properties>

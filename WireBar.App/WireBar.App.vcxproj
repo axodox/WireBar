@@ -87,7 +87,6 @@
     <ClInclude Include="SettingsPage.h">
       <DependentUpon>SettingsPage.xaml</DependentUpon>
     </ClInclude>
-    <ClInclude Include="Snapshot.h" />
     <ClInclude Include="WidgetPage.h">
       <DependentUpon>WidgetPage.xaml</DependentUpon>
     </ClInclude>
@@ -117,7 +116,6 @@
     <ClCompile Include="SettingsPage.cpp">
       <DependentUpon>SettingsPage.xaml</DependentUpon>
     </ClCompile>
-    <ClCompile Include="Snapshot.cpp" />
     <ClCompile Include="WidgetPage.cpp">
       <DependentUpon>WidgetPage.xaml</DependentUpon>
     </ClCompile>

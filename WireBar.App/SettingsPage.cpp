@@ -4,7 +4,6 @@
 #include "SettingsPage.g.cpp"
 #endif
 #include "LiveText.h"
-#include "Snapshot.h"
 
 using namespace Axodox::Infrastructure;
 using namespace std;
@@ -98,15 +97,11 @@ namespace winrt::WireBar::implementation
 
     CreateTimeline();
     ShowGpus();
-    if (!isInGameBar) ShowPreviews();
 
     _liveBinding = make_unique<LiveBinding>(
       Dispatcher(),
       [weak = get_weak()](LiveState const& state) {
         if (auto self = weak.get()) self->Refresh(state);
-      },
-      [weak = get_weak(), isInGameBar] {
-        if (auto self = weak.get()) SaveSnapshotAsync(self->Root(), isInGameBar ? L"Snapshot-SettingsWidget" : L"Snapshot-SettingsWindow");
       });
   }
 
@@ -431,18 +426,5 @@ namespace winrt::WireBar::implementation
     TimelineNoteText().Text(hasDevicePowerOff && limits.PowerOffDelay > 0.f
       ? std::format(L"Each step is skipped if readings are back under the limit. The device can still cut power at {} s on its own.", FormatNumber(limits.PowerOffDelay))
       : L"Each step is skipped if readings are back under the limit.");
-  }
-
-  void SettingsPage::ShowPreviews()
-  {
-#ifdef _DEBUG
-    auto widgetPage = xaml_typename<WireBar::WidgetPage>();
-    PreviewFullNormal().Navigate(widgetPage, box_value(L"preview:full:normal"));
-    PreviewFullAlarm().Navigate(widgetPage, box_value(L"preview:full:alarm"));
-    PreviewFullDisconnected().Navigate(widgetPage, box_value(L"preview:full:disconnected"));
-    PreviewPinnedNormal().Navigate(widgetPage, box_value(L"preview:pinned:normal"));
-    PreviewPinnedAlarm().Navigate(widgetPage, box_value(L"preview:pinned:alarm"));
-    PreviewPanel().Visibility(Visibility::Visible);
-#endif
   }
 }

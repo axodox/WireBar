@@ -66,10 +66,37 @@ namespace WireBar::Ipc
     return move(stream).as_vector();
   }
 
-  vector<uint8_t> SerializeSnapshotRequest()
+  vector<uint8_t> Serialize(const AlertStateMessage& message)
   {
     memory_stream stream;
-    stream.write(MessageType::SnapshotRequest);
+    stream.write(MessageType::AlertState);
+    stream.write(message.Level);
+    stream.write(message.Cause);
+    stream.write(message.Pin);
+    stream.write(message.Value);
+    stream.write(message.Threshold);
+    stream.write(message.Duration);
+    stream.write(message.IsSoundOn);
+    stream.write(message.IsMuted);
+    stream.write(message.IsSimulated);
+    stream.write(message.CloseAt);
+    stream.write(message.KillAt);
+    stream.write(message.ShutdownAt);
+    stream.write(message.TargetName);
+    stream.write(message.TargetProcessId);
+    stream.write(message.IsCloseRequested);
+    stream.write(message.IsKilled);
+    stream.write(message.IsTargetGone);
+    stream.write(message.IsShutdownStarted);
+    stream.write(message.CanDismiss);
+    return move(stream).as_vector();
+  }
+
+  vector<uint8_t> Serialize(AlertCommandMessage message)
+  {
+    memory_stream stream;
+    stream.write(MessageType::AlertCommand);
+    stream.write(message);
     return move(stream).as_vector();
   }
 
@@ -112,6 +139,42 @@ namespace WireBar::Ipc
     ReadingMessage result;
     stream.read(result.Sequence);
     stream.read(result.Sensors);
+    return result;
+  }
+
+  AlertStateMessage DeserializeAlertState(span<const uint8_t> message)
+  {
+    auto stream = OpenMessage(message);
+
+    AlertStateMessage result;
+    stream.read(result.Level);
+    stream.read(result.Cause);
+    stream.read(result.Pin);
+    stream.read(result.Value);
+    stream.read(result.Threshold);
+    stream.read(result.Duration);
+    stream.read(result.IsSoundOn);
+    stream.read(result.IsMuted);
+    stream.read(result.IsSimulated);
+    stream.read(result.CloseAt);
+    stream.read(result.KillAt);
+    stream.read(result.ShutdownAt);
+    stream.read(result.TargetName);
+    stream.read(result.TargetProcessId);
+    stream.read(result.IsCloseRequested);
+    stream.read(result.IsKilled);
+    stream.read(result.IsTargetGone);
+    stream.read(result.IsShutdownStarted);
+    stream.read(result.CanDismiss);
+    return result;
+  }
+
+  AlertCommandMessage DeserializeAlertCommand(span<const uint8_t> message)
+  {
+    auto stream = OpenMessage(message);
+
+    AlertCommandMessage result;
+    stream.read(result);
     return result;
   }
 

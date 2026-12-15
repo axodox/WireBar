@@ -125,8 +125,10 @@ namespace winrt::WireBar::implementation
   {
     try
     {
-      //Starts the tray app if it is not running, e.g. after the user exited it; it does not open the settings
-      co_await FullTrustProcessLauncher::LaunchFullTrustProcessForCurrentAppAsync(L"Background");
+      //Starts the tray app if it is not running, e.g. after the user exited it; it does not open the settings. As the
+      //Tray app: started as the widget's own full-trust process, it would toast as the widget and could not take
+      //the toasts' clicks
+      co_await FullTrustProcessLauncher::LaunchFullTrustProcessForAppAsync(L"Tray", L"Background");
     }
     catch (...)
     {

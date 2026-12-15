@@ -9,6 +9,7 @@ using namespace Axodox::Infrastructure;
 using namespace std;
 using namespace std::chrono;
 using namespace winrt;
+using namespace WireBar::Alerts;
 using namespace WireBar::Device;
 using namespace WireBar::Infrastructure;
 using namespace WireBar::Ipc;
@@ -18,6 +19,10 @@ namespace WireBar
 {
   TrayApp::TrayApp(bool isUserLaunch)
   {
+    array<wchar_t, 8> debug{};
+    _isDebug = GetEnvironmentVariableW(L"WIREBAR_DEBUG", debug.data(), DWORD(debug.size())) == 1 && debug[0] == L'1';
+    if (_isDebug) _logger.log(log_severity::information, "WIREBAR_DEBUG is set: simulating is allowed.");
+
     auto instance = GetModuleHandleW(nullptr);
 
     WNDCLASSEXW windowClass{};
@@ -45,9 +50,15 @@ namespace WireBar
     _messageReceivedSubscription = _server->MessageReceived({ this, &TrayApp::OnMessageReceived });
     _server->Open();
 
+    //Clicks on the toasts come in through the window's message loop
+    _toastActivator = make_unique<ToastActivator>([window = _window](wstring_view arguments) {
+      PostMessageW(window, _toastMessage, WPARAM(AlertToasts::ParseArguments(arguments)), 0);
+    });
+
     AddIcon();
     UpdateTip();
     _monitor->Open();
+    SetTimer(_window, _protectionOffTimer, _protectionOffDelay, nullptr);
 
     if (isUserLaunch) OpenSettings();
   }
@@ -85,7 +96,15 @@ namespace WireBar
     }
 
     auto app = reinterpret_cast<TrayApp*>(GetWindowLongPtrW(window, GWLP_USERDATA));
-    if (app && app->_window == window) return app->HandleMessage(message, wParam, lParam);
+    if (app && app->_window == window)
+    {
+      //The alarm's timeline runs on this thread, so anything holding it up is worth knowing
+      auto start = steady_clock::now();
+      auto result = app->HandleMessage(message, wParam, lParam);
+      auto elapsed = steady_clock::now() - start;
+      if (elapsed > 200ms) _logger.log(log_severity::warning, "Message {:#x} took {} ms.", message, duration_cast<milliseconds>(elapsed).count());
+      return result;
+    }
 
     return DefWindowProcW(window, message, wParam, lParam);
   }
@@ -115,9 +134,6 @@ namespace WireBar
     case OpenSettingsMessage:
       OpenSettings();
       return 0;
-    case SnapshotMessage:
-      RequestSnapshots();
-      return 0;
     case _deviceStateMessage:
       OnDeviceStateChanged();
       return 0;
@@ -127,11 +143,22 @@ namespace WireBar
     case _settingsMessage:
       OnSettingsChanged();
       return 0;
+    case _alertCommandMessage:
+      OnAlertCommand(AlertCommand(wParam));
+      return 0;
+    case _toastMessage:
+      OnToastCommand(AlertToasts::Command(wParam));
+      return 0;
+    case SimulateMessage:
+      if (_isDebug) Simulate(Simulation(wParam));
+      return 0;
     case WM_TIMER:
-      if (wParam == _snapshotTimer)
+      if (wParam == _protectionOffTimer)
       {
-        KillTimer(_window, _snapshotTimer);
-        RequestSnapshots();
+        //A WireView missing since startup counts as disconnected from now on
+        KillTimer(_window, _protectionOffTimer);
+        _wasConnected = true;
+        UpdateProtectionOff();
       }
       return 0;
     case WM_DESTROY:
@@ -182,8 +209,13 @@ namespace WireBar
   {
     auto menu = CreatePopupMenu();
     AppendMenuW(menu, MF_STRING, UINT_PTR(MenuCommand::Settings), L"Settings");
-    AppendMenuW(menu, MF_STRING, UINT_PTR(MenuCommand::Snapshot), L"Save snapshots (debug)");
-    AppendMenuW(menu, MF_STRING, UINT_PTR(MenuCommand::DelayedSnapshot), L"Save snapshots in 10 seconds (debug)");
+    if (_isDebug)
+    {
+      AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
+      AppendMenuW(menu, MF_STRING | (_simulation == Simulation::Warning ? MF_CHECKED : 0), UINT_PTR(MenuCommand::SimulateWarning), L"Simulate a power warning");
+      AppendMenuW(menu, MF_STRING | (_simulation == Simulation::Alarm ? MF_CHECKED : 0), UINT_PTR(MenuCommand::SimulateAlarm), L"Simulate a wire over its limit (actions only logged)");
+      AppendMenuW(menu, MF_STRING | (_simulation == Simulation::None ? MF_GRAYED : 0), UINT_PTR(MenuCommand::StopSimulation), L"Stop simulating");
+    }
     AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
     AppendMenuW(menu, MF_STRING, UINT_PTR(MenuCommand::Exit), L"Exit");
     SetMenuDefaultItem(menu, UINT(MenuCommand::Settings), false);
@@ -201,12 +233,14 @@ namespace WireBar
     case MenuCommand::Settings:
       OpenSettings();
       break;
-    case MenuCommand::Snapshot:
-      RequestSnapshots();
+    case MenuCommand::SimulateWarning:
+      Simulate(Simulation::Warning);
       break;
-    case MenuCommand::DelayedSnapshot:
-      SetTimer(_window, _snapshotTimer, _snapshotDelay, nullptr);
-      _logger.log(log_severity::information, "Snapshots in {} s.", _snapshotDelay / 1000);
+    case MenuCommand::SimulateAlarm:
+      Simulate(Simulation::Alarm);
+      break;
+    case MenuCommand::StopSimulation:
+      Simulate(Simulation::None);
       break;
     case MenuCommand::Exit:
       RemoveIcon();
@@ -232,16 +266,15 @@ namespace WireBar
     }
   }
 
-  void TrayApp::RequestSnapshots()
-  {
-    _server->Broadcast(SerializeSnapshotRequest());
-    _logger.log(log_severity::information, "Snapshot requested from {} clients.", _server->ClientCount());
-  }
-
   void TrayApp::OnDeviceStateChanged()
   {
-    _server->Broadcast(Serialize(_monitor->State()));
+    //Without readings nothing can be told, nor done safely
+    auto state = _monitor->State();
+    if (!state.IsConnected) EndAlert();
+
+    _server->Broadcast(Serialize(state));
     UpdateTip();
+    UpdateProtectionOff();
   }
 
   void TrayApp::OnReadingReceived()
@@ -250,15 +283,160 @@ namespace WireBar
     if (!reading) return;
 
     ++_sequence;
+    auto settings = _settingsStore.Get();
+    EvaluateAlert(*reading, settings);
     UpdateTip();
 
-    //The clients only show the readings, at the display rate; within half a read of it, so jitter skips none
-    auto settings = _settingsStore.Get();
+    //The clients only show the readings: at the display rate, within half a read of it so jitter skips none, or at
+    //every read during an alert
+    auto isAlert = AlertState().Level != AlertLevel::Normal;
     auto now = steady_clock::now();
-    if (now - _lastReadingBroadcast + milliseconds(*settings.ReadInterval / 2) < milliseconds(*settings.DisplayInterval)) return;
+    if (!isAlert && now - _lastReadingBroadcast + milliseconds(*settings.ReadInterval / 2) < milliseconds(*settings.DisplayInterval)) return;
 
     _lastReadingBroadcast = now;
     _server->Broadcast(Serialize(ReadingMessage{ .Sequence = _sequence, .Sensors = *reading }));
+  }
+
+  void TrayApp::EvaluateAlert(SensorReading& reading, const UserSettings& settings)
+  {
+    auto limits = _monitor->State().Limits;
+
+    //Testing: as if over a threshold
+    switch (_simulation)
+    {
+    case Simulation::Warning:
+    {
+      //Between the warning and the limit
+      auto warning = GetWarningThresholds(settings, limits).Power;
+      reading.TotalPower = limits.Power > 0.f ? (warning + limits.Power) / 2.f : 638.f;
+      break;
+    }
+    case Simulation::Alarm:
+    {
+      auto current = limits.WireCurrent > 0.f ? limits.WireCurrent + 0.7f : 11.2f;
+      reading.TotalCurrent += current - reading.PinCurrents[4];
+      reading.PinCurrents[4] = current;
+      break;
+    }
+    default:
+      break;
+    }
+
+    auto evaluation = _alertEvaluator.Evaluate(reading, limits, settings, steady_clock::now());
+
+    Alerts::AlertState state{
+      .Level = evaluation.Level,
+      .Cause = evaluation.Cause,
+      .Pin = evaluation.Pin,
+      .Value = evaluation.Value,
+      .Threshold = evaluation.Threshold,
+      .Duration = evaluation.Duration
+    };
+
+    if (evaluation.Level == AlertLevel::Alarm) _alarmActions.Update(state, evaluation, settings, limits, _simulation != Simulation::None);
+    else _alarmActions.End();
+
+    state.CanDismiss = evaluation.Level == AlertLevel::Warning && *settings.AllowDismissingWarnings;
+
+    //Faster reads while it matters
+    _monitor->ReadInterval(milliseconds(evaluation.Level == AlertLevel::Normal ? *settings.ReadInterval : *settings.AlertReadInterval));
+
+    if (state.Level != AlertLevel::Normal) _logger.log(log_severity::debug, "Alert level {}, cause {}, {:.2f} s.", int(state.Level), int(state.Cause), state.Duration);
+
+    auto wasAlert = AlertState().Level != AlertLevel::Normal;
+    SetAlertState(state);
+    if (wasAlert || state.Level != AlertLevel::Normal) _server->Broadcast(Serialize(state));
+    _toasts.Update(state, *settings.ShowToasts);
+  }
+
+  void TrayApp::EndAlert()
+  {
+    _alertEvaluator.Reset();
+    _alarmActions.End();
+
+    if (AlertState().Level == AlertLevel::Normal) return;
+
+    _logger.log(log_severity::warning, "Alert ended, the device is gone.");
+    Alerts::AlertState state;
+    SetAlertState(state);
+    _server->Broadcast(Serialize(state));
+    _toasts.Update(state, false);
+  }
+
+  void TrayApp::SetAlertState(const Alerts::AlertState& state)
+  {
+    lock_guard lock(_alertMutex);
+    _alertState = state;
+  }
+
+  Alerts::AlertState TrayApp::AlertState() const
+  {
+    lock_guard lock(_alertMutex);
+    return _alertState;
+  }
+
+  void TrayApp::OnAlertCommand(AlertCommand command)
+  {
+    switch (command)
+    {
+    case AlertCommand::CloseNow:
+      _alarmActions.CloseNow();
+      break;
+    case AlertCommand::Mute:
+      _alarmActions.Mute();
+      break;
+    case AlertCommand::DismissWarning:
+      if (*_settingsStore.Get().AllowDismissingWarnings) _alertEvaluator.DismissWarning();
+      break;
+    default:
+      break;
+    }
+  }
+
+  void TrayApp::OnToastCommand(AlertToasts::Command command)
+  {
+    switch (command)
+    {
+    case AlertToasts::Command::OpenSettings:
+      OpenSettings();
+      break;
+    case AlertToasts::Command::CloseNow:
+      OnAlertCommand(AlertCommand::CloseNow);
+      break;
+    case AlertToasts::Command::Mute:
+      OnAlertCommand(AlertCommand::Mute);
+      break;
+    case AlertToasts::Command::DismissWarning:
+      OnAlertCommand(AlertCommand::DismissWarning);
+      break;
+    default:
+      break;
+    }
+  }
+
+  void TrayApp::UpdateProtectionOff()
+  {
+    //Once per disconnect, and not before it had a chance to find the WireView at startup
+    auto isConnected = _monitor->State().IsConnected;
+    if (isConnected)
+    {
+      _wasConnected = true;
+      _toasts.HideProtectionOff();
+    }
+    else if (_wasConnected && *_settingsStore.Get().WarnOnDisconnect)
+    {
+      _toasts.ShowProtectionOff();
+    }
+    else
+    {
+      _toasts.HideProtectionOff();
+    }
+  }
+
+  void TrayApp::Simulate(Simulation simulation)
+  {
+    _simulation = simulation;
+    _logger.log(log_severity::warning, "Simulating: {}.", simulation == Simulation::Warning ? "a power warning" : simulation == Simulation::Alarm ? "a wire over its limit" : "nothing");
   }
 
   void TrayApp::UpdateTip()
@@ -287,6 +465,7 @@ namespace WireBar
     auto settings = _settingsStore.Get();
     ApplySettings(settings);
     _server->Broadcast(Serialize(settings));
+    UpdateProtectionOff();
   }
 
   void TrayApp::ApplySettings(const UserSettings& settings)
@@ -303,12 +482,17 @@ namespace WireBar
       auto hello = DeserializeHello(message);
       _logger.log(log_severity::information, "Hello from {} (process {}).", hello.Role, hello.ProcessId);
 
-      //What it missed: the settings, the device's state, and the last reading
+      //What it missed: the settings, the device's state, the alert, and the last reading
       sender->Send(Serialize(_settingsStore.Get()));
       sender->Send(Serialize(_monitor->State()));
+      sender->Send(Serialize(AlertState()));
       if (auto reading = _monitor->LastReading()) sender->Send(Serialize(ReadingMessage{ .Sequence = _sequence, .Sensors = *reading }));
       break;
     }
+    case MessageType::AlertCommand:
+      //Acted on on the window's thread, which owns the alarm
+      PostMessageW(_window, _alertCommandMessage, WPARAM(DeserializeAlertCommand(message)), 0);
+      break;
     case MessageType::Settings:
       //Saved here, applied and shared on the window's thread
       _settingsStore.Set(DeserializeSettings(message));

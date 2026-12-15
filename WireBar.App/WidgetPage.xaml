@@ -36,6 +36,14 @@
       <Setter Property="LineHeight" Value="16" />
       <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
+    <Style x:Key="AlertButton" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="Height" Value="32" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Background" Value="#2F2F33" />
+    </Style>
   </Page.Resources>
 
   <Grid x:Name="Root">
@@ -111,6 +119,25 @@
           </StackPanel>
         </Grid>
       </Border>
+      <!-- The alert's buttons; the visible ones share the row -->
+      <Grid x:Name="AlertButtons" ColumnSpacing="8" Visibility="Collapsed">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <Button x:Name="CloseNowButton" Content="Close now" Style="{StaticResource AlertButton}" Background="#F2F2F2" Foreground="#111113" Click="OnCloseNowClicked">
+          <Button.Resources>
+            <SolidColorBrush x:Key="ButtonBackground" Color="#F2F2F2" />
+            <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#D0D0D0" />
+            <SolidColorBrush x:Key="ButtonForeground" Color="#111113" />
+            <SolidColorBrush x:Key="ButtonForegroundPointerOver" Color="#111113" />
+            <SolidColorBrush x:Key="ButtonForegroundPressed" Color="#111113" />
+          </Button.Resources>
+        </Button>
+        <Button x:Name="MuteButton" Content="Mute sound" Style="{StaticResource AlertButton}" Click="OnMuteClicked" />
+        <Button x:Name="DismissButton" Content="Dismiss" Style="{StaticResource AlertButton}" Click="OnDismissClicked" />
+      </Grid>
     </StackPanel>
 
     <!-- Pinned over a game: the three values on a translucent strip, and an alert under it -->

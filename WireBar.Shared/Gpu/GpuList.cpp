@@ -41,7 +41,7 @@ namespace WireBar::Gpu
         });
         if (isListed) continue;
 
-        result.push_back({ description.Description, description.VendorId, description.DeviceId, description.DedicatedVideoMemory });
+        result.push_back({ description.Description, description.VendorId, description.DeviceId, description.DedicatedVideoMemory, description.AdapterLuid });
       }
     }
     catch (...)
@@ -51,5 +51,14 @@ namespace WireBar::Gpu
 
     ranges::stable_sort(result, greater{}, &GpuInfo::DedicatedMemory);
     return result;
+  }
+
+  std::optional<GpuInfo> FindGpu(uint32_t vendorId, uint32_t deviceId)
+  {
+    auto gpus = GetDedicatedGpus();
+    if (gpus.empty()) return std::nullopt;
+
+    auto gpu = ranges::find_if(gpus, [&](const GpuInfo& gpu) { return gpu.VendorId == vendorId && gpu.DeviceId == deviceId; });
+    return gpu != gpus.end() ? *gpu : gpus.front();
   }
 }

@@ -35,10 +35,16 @@ namespace
     return commandLine.find(L"/background") != wstring_view::npos;
   }
 
-  //Started by the user (Start menu) rather than at sign-in or by the widget
+  //Started by Windows for a click on one of our toasts, see the manifest: the click itself comes to the ToastActivator
+  bool IsToastLaunch(wstring_view commandLine)
+  {
+    return commandLine.find(L"-ToastActivated") != wstring_view::npos;
+  }
+
+  //Started by the user (Start menu) rather than at sign-in, by the widget or for a toast
   bool IsUserLaunch(wstring_view commandLine)
   {
-    if (IsBackgroundLaunch(commandLine)) return false;
+    if (IsBackgroundLaunch(commandLine) || IsToastLaunch(commandLine)) return false;
 
     try
     {
@@ -54,8 +60,8 @@ namespace
     }
   }
 
-  //Asks the running instance to open the settings (or with /snapshot, to have its clients save snapshots), allowing it
-  //to take the foreground
+  //Asks the running instance to open the settings, allowing it to take the foreground; or with /simulate:warning,
+  ///simulate:alarm or /simulate:off, to simulate (it only does so with WIREBAR_DEBUG=1)
   void ForwardToRunningInstance(wstring_view commandLine)
   {
     auto window = FindWindowW(TrayApp::WindowClassName, nullptr);
@@ -64,8 +70,17 @@ namespace
     DWORD processId = 0;
     GetWindowThreadProcessId(window, &processId);
     AllowSetForegroundWindow(processId);
-    auto isSnapshot = commandLine.find(L"/snapshot") != wstring_view::npos;
-    PostMessageW(window, isSnapshot ? TrayApp::SnapshotMessage : TrayApp::OpenSettingsMessage, 0, 0);
+
+    if (commandLine.find(L"/simulate:") != wstring_view::npos)
+    {
+      auto simulation = TrayApp::Simulation::None;
+      if (commandLine.find(L"/simulate:warning") != wstring_view::npos) simulation = TrayApp::Simulation::Warning;
+      if (commandLine.find(L"/simulate:alarm") != wstring_view::npos) simulation = TrayApp::Simulation::Alarm;
+      PostMessageW(window, TrayApp::SimulateMessage, WPARAM(simulation), 0);
+      return;
+    }
+
+    PostMessageW(window, TrayApp::OpenSettingsMessage, 0, 0);
   }
 }
 
@@ -77,7 +92,7 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR commandLine, int)
   handle instanceMutex{ CreateMutexW(nullptr, false, L"Local\\WireBar.Tray") };
   if (GetLastError() == ERROR_ALREADY_EXISTS)
   {
-    if (!IsBackgroundLaunch(commandLine))
+    if (!IsBackgroundLaunch(commandLine) && !IsToastLaunch(commandLine))
     {
       _logger.log(log_severity::information, "Already running, forwarding.");
       ForwardToRunningInstance(commandLine);

@@ -10,8 +10,7 @@ namespace WireBar
 {
   LiveLink::LiveLink() :
     StateChanged(_events),
-    ReadingReceived(_events),
-    SnapshotRequested(_events)
+    ReadingReceived(_events)
   { }
 
   void LiveLink::Start(string_view role)
@@ -44,6 +43,11 @@ namespace WireBar
     if (auto client = Client()) client->Send(SerializeLimitsRequest());
   }
 
+  void LiveLink::SendAlertCommand(Alerts::AlertCommand command)
+  {
+    if (auto client = Client()) client->Send(Serialize(command));
+  }
+
   PipeClient* LiveLink::Client() const
   {
     //Set once and kept for the process's life; sent to without the lock, which the client's events take
@@ -70,6 +74,7 @@ namespace WireBar
       _state.IsLinked = false;
       _state.Device.IsConnected = false;
       _state.Reading.reset();
+      _state.Alert = {};
     }
 
     _events.raise(StateChanged, this);
@@ -100,6 +105,16 @@ namespace WireBar
       _events.raise(ReadingReceived, this);
       break;
     }
+    case MessageType::AlertState:
+    {
+      auto alert = DeserializeAlertState(message);
+      {
+        lock_guard lock(_mutex);
+        _state.Alert = alert;
+      }
+      _events.raise(StateChanged, this);
+      break;
+    }
     case MessageType::Settings:
     {
       auto settings = DeserializeSettings(message);
@@ -111,10 +126,6 @@ namespace WireBar
       _events.raise(StateChanged, this);
       break;
     }
-    case MessageType::SnapshotRequest:
-      _logger.log(log_severity::information, "Snapshot requested.");
-      _events.raise(SnapshotRequested, this);
-      break;
     default:
       break;
     }

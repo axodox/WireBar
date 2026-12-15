@@ -5,12 +5,7 @@
 //strip when it is pinned over a game
 namespace WireBar
 {
-  enum class AlertLevel : uint8_t
-  {
-    Normal,
-    Warning,
-    Alarm
-  };
+  using Alerts::AlertLevel;
 
   //One of the three values: total power, the highest wire current, the highest temperature
   struct MetricModel
@@ -47,19 +42,12 @@ namespace WireBar
     std::wstring Footer;       //"Protected · WireView Pro II"
     std::wstring FooterDetail; //"12.08 V · 48.0 A"
     std::optional<BannerModel> Banner;
+
+    //The alert's buttons, in the full view
+    bool CanCloseNow = false;
+    bool CanMute = false;
+    bool CanDismiss = false;
   };
 
   WidgetModel BuildWidgetModel(const LiveState& state);
-
-#ifdef _DEBUG
-  //States to preview the widget with, outside Game Bar
-  enum class PreviewState : uint8_t
-  {
-    Normal,
-    Alarm,
-    Disconnected
-  };
-
-  LiveState MakePreviewState(PreviewState state);
-#endif
 }

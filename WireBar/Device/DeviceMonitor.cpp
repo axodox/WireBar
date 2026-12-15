@@ -129,8 +129,12 @@ namespace WireBar::Device
   {
     try
     {
+      auto start = steady_clock::now();
       auto reading = _device->ReadSensors();
       _failureCount = 0;
+
+      auto elapsed = steady_clock::now() - start;
+      if (elapsed > 500ms) _logger.log(log_severity::warning, "Reading the sensors took {} ms.", duration_cast<milliseconds>(elapsed).count());
 
       {
         lock_guard lock(_mutex);
