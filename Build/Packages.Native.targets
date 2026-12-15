@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Packages used by every C++ project: C++/WinRT and Axodox.Common. Imported in each project's ExtensionTargets. -->
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <Import Project="$(CppWinRTPackageDir)build\native\Microsoft.Windows.CppWinRT.targets" Condition="Exists('$(CppWinRTPackageDir)build\native\Microsoft.Windows.CppWinRT.targets')" />
+  <Import Project="$(AxodoxCommonPackageDir)build\native\Axodox.Common.Static-vc143.targets" Condition="Exists('$(AxodoxCommonPackageDir)build\native\Axodox.Common.Static-vc143.targets')" />
+
+  <!-- Axodox.Common's headers are a dependency's: their warnings are its own to fix -->
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <ExternalWarningLevel>TurnOffAllWarnings</ExternalWarningLevel>
+      <AdditionalOptions>/external:I"$(AxodoxCommonPackageDir)include" %(AdditionalOptions)</AdditionalOptions>
+    </ClCompile>
+  </ItemDefinitionGroup>
+
+  <Target Name="EnsureWireBarPackages" BeforeTargets="PrepareForBuild">
+    <Error Condition="!Exists('$(CppWinRTPackageDir)') Or !Exists('$(AxodoxCommonPackageDir)')" Text="NuGet packages are missing. Run build.ps1 (or: .tools\nuget.exe restore Build\packages.config -PackagesDirectory packages) once." />
+  </Target>
+</Project>

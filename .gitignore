@@ -1,0 +1,25 @@
+#Build output
+bin/
+obj/
+Generated Files/
+AppPackages/
+BundleArtifacts/
+*.user
+*.aps
+*.ipch
+*.VC.db
+*.VC.opendb
+
+#Tools and packages, restored by build.ps1
+.tools/
+packages/
+.vs/
+
+#Machine-specific build settings
+Build/local.props
+
+#Packages, made by package.ps1
+artifacts/
+
+#The package signing certificate's private key: kept on the signing PC
+Packaging/key.pfx

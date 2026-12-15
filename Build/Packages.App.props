@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Packages of the UWP app only: WinUI 2 and WebView2, which WinUI 2 references. Imported at the top of its project, after Packages.Native.props. -->
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <Import Project="$(WebView2PackageDir)build\native\Microsoft.Web.WebView2.props" Condition="Exists('$(WebView2PackageDir)build\native\Microsoft.Web.WebView2.props')" />
+  <Import Project="$(WinUIPackageDir)build\native\Microsoft.UI.Xaml.props" Condition="Exists('$(WinUIPackageDir)build\native\Microsoft.UI.Xaml.props')" />
+</Project>

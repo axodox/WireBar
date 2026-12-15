@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Package version numbers and paths. Every package of the solution is in packages.config, restored by build.ps1. -->
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <WireBarRoot>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..'))\</WireBarRoot>
+    <WireBarPackages>$(WireBarRoot)packages\</WireBarPackages>
+
+    <AxodoxCommonPackageDir>$(WireBarPackages)Axodox.Common.Static-vc143.1.0.142\</AxodoxCommonPackageDir>
+    <CppWinRTPackageDir>$(WireBarPackages)Microsoft.Windows.CppWinRT.2.0.250303.1\</CppWinRTPackageDir>
+    <GameBarPackageDir>$(WireBarPackages)Microsoft.Gaming.XboxGameBar.7.3.2607010\</GameBarPackageDir>
+    <WinUIPackageDir>$(WireBarPackages)Microsoft.UI.Xaml.2.8.7\</WinUIPackageDir>
+    <WebView2PackageDir>$(WireBarPackages)Microsoft.Web.WebView2.1.0.2849.39\</WebView2PackageDir>
+  </PropertyGroup>
+
+  <!-- Machine-specific settings, e.g. AxodoxCommon-Location to build against a local Axodox.Common repository -->
+  <Import Project="$(MSBuildThisFileDirectory)local.props" Condition="Exists('$(MSBuildThisFileDirectory)local.props')" />
+</Project>

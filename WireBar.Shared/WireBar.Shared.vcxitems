@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Code compiled into both the tray app and the UWP app: the pipe and its messages. Each file includes its project's pch.h. -->
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup Label="Globals">
+    <MSBuildAllProjects Condition="'$(MSBuildVersion)' == '' Or '$(MSBuildVersion)' &lt; '16.0'">$(MSBuildAllProjects);$(MSBuildThisFileFullPath)</MSBuildAllProjects>
+    <HasSharedItems>true</HasSharedItems>
+    <ItemsProjectGuid>{5B0A3C59-7E64-4C4B-9A1B-0F3B6C2E8D11}</ItemsProjectGuid>
+  </PropertyGroup>
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <AdditionalIncludeDirectories>%(AdditionalIncludeDirectories);$(MSBuildThisFileDirectory)</AdditionalIncludeDirectories>
+    </ClCompile>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ProjectCapability Include="SourceItemsFromImports" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="$(MSBuildThisFileDirectory)SharedIncludes.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)Ipc\Messages.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)Ipc\PipeChannel.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)Ipc\PipeClient.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)Ipc\PipeNames.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="$(MSBuildThisFileDirectory)Ipc\Messages.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)Ipc\PipeChannel.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)Ipc\PipeClient.cpp" />
+  </ItemGroup>
+</Project>

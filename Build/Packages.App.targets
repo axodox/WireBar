@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Packages of the UWP app only: Game Bar SDK, WinUI 2 and WebView2, which WinUI 2 references. Imported in its ExtensionTargets. -->
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <Import Project="$(GameBarPackageDir)build\native\Microsoft.Gaming.XboxGameBar.targets" Condition="Exists('$(GameBarPackageDir)build\native\Microsoft.Gaming.XboxGameBar.targets')" />
+  <Import Project="$(WebView2PackageDir)build\native\Microsoft.Web.WebView2.targets" Condition="Exists('$(WebView2PackageDir)build\native\Microsoft.Web.WebView2.targets')" />
+  <Import Project="$(WinUIPackageDir)build\native\Microsoft.UI.Xaml.targets" Condition="Exists('$(WinUIPackageDir)build\native\Microsoft.UI.Xaml.targets')" />
+
+  <Target Name="EnsureWireBarAppPackages" BeforeTargets="PrepareForBuild">
+    <Error Condition="!Exists('$(GameBarPackageDir)') Or !Exists('$(WinUIPackageDir)') Or !Exists('$(WebView2PackageDir)')" Text="NuGet packages are missing. Run build.ps1 once." />
+  </Target>
+</Project>

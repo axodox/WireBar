@@ -1,0 +1,14 @@
+namespace WireBar
+{
+  [default_interface]
+  runtimeclass WidgetPage : Windows.UI.Xaml.Controls.Page
+  {
+    WidgetPage();
+  }
+
+  [default_interface]
+  runtimeclass SettingsPage : Windows.UI.Xaml.Controls.Page
+  {
+    SettingsPage();
+  }
+}

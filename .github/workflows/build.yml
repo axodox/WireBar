@@ -1,0 +1,47 @@
+# The GitHub Actions build, as SecondShell's: every push builds and packages (ci.ps1), and is published as a GitHub
+# release (master's) or prerelease (other branches'). The repository's secrets hold the signing certificate
+# WIREBAR_CERT_PFX (Packaging\key.pfx, base64) and WIREBAR_CERT_PW (its password).
+name: Build
+
+on:
+  push:
+    branches: ['**']
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build and package
+        id: ci
+        shell: pwsh
+        run: .\ci.ps1
+        env:
+          WIREBAR_CERT_PFX: ${{ secrets.WIREBAR_CERT_PFX }}
+          WIREBAR_CERT_PW: ${{ secrets.WIREBAR_CERT_PW }}
+
+      # The release's files (ci.ps1): the bundle, the frameworks, the symbols, WireBar.appinstaller, WireBar.cer and Install.ps1
+      - name: Upload packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: Packages
+          path: artifacts/release/*
+
+      - name: Publish release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.ci.outputs.tag }}
+          KIND: ${{ steps.ci.outputs.kind }}
+        run: |
+          $install = "Install: put the files in one folder and run Install.ps1 (powershell -ExecutionPolicy Bypass -File .\Install.ps1). The first install trusts the self-signed certificate, with one administrator prompt."
+          $notes = if ($env:KIND -eq "release") { $install } else { "A build of the $env:GITHUB_REF_NAME branch, for testing. $install" }
+          $arguments = @("release", "create", $env:TAG, "--title", "WireBar $env:TAG", "--notes", $notes, "--target", $env:GITHUB_SHA)
+          if ($env:KIND -eq "prerelease") { $arguments += "--prerelease" }
+          $arguments += (Get-ChildItem artifacts\release\* | ForEach-Object { $_.FullName })
+          & gh @arguments
+          if ($LASTEXITCODE -ne 0) { throw "Publishing the release failed." }

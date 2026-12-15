@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Installs WireBar's MSIX bundle and the frameworks it needs from the GitHub releases, and checks for updates on
+     launch; package.ps1 fills in the version, the addresses and the frameworks -->
+<AppInstaller xmlns="http://schemas.microsoft.com/appx/appinstaller/2018" Version="$Version$" Uri="$Self$">
+  <MainBundle Name="Axodox.WireBar" Publisher="CN=Axodox" Version="$Version$" Uri="$Bundle$" />
+  <Dependencies>
+$Dependencies$
+  </Dependencies>
+  <UpdateSettings>
+    <OnLaunch HoursBetweenUpdateChecks="24" />
+  </UpdateSettings>
+</AppInstaller>
