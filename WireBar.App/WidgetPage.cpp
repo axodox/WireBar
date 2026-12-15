@@ -36,6 +36,7 @@ namespace
   const LevelColors NormalColors{ MakeColor(0xF2F2F2), MakeColor(0xE6E6E6), {}, {}, {} };
   const LevelColors WarningColors{ MakeColor(0xF5B041), MakeColor(0xF5B041), MakeColor(0x33290F), MakeColor(0x5E4A17), MakeColor(0xFFE2A8) };
   const LevelColors AlarmColors{ MakeColor(0xFF8A80), MakeColor(0xFF6B61), MakeColor(0x3A1614), MakeColor(0x6E2A25), MakeColor(0xFFD0CC) };
+  const LevelColors ProtectedColors{ MakeColor(0x7FD3FF), MakeColor(0x4CC2FF), MakeColor(0x0C263A), MakeColor(0x1F5277), MakeColor(0xD6ECFF) };
   const Color LabelColor = MakeColor(0xA3A3A3);
   const Color CompactValueColor = MakeColor(0xFFFFFF);
 
@@ -58,6 +59,8 @@ namespace
     {
     case BannerIcon::ProtectionOff:
       return L"M8,1.5 L13.5,3.5 L13.5,7.7 C13.5,11 11.1,13.3 8,14.5 C4.9,13.3 2.5,11 2.5,7.7 L2.5,3.5 Z M2,2 L14,14";
+    case BannerIcon::Protected:
+      return L"M8,1.5 L13.5,3.5 L13.5,7.7 C13.5,11 11.1,13.3 8,14.5 C4.9,13.3 2.5,11 2.5,7.7 L2.5,3.5 Z M5.5,8 L7.3,9.8 L10.8,6.3";
     case BannerIcon::Alarm:
       return L"M5.2,1.5 L10.8,1.5 L14.5,5.2 L14.5,10.8 L10.8,14.5 L5.2,14.5 L1.5,10.8 L1.5,5.2 Z M8,4.5 L8,8.7 M8,10.8 L8,11.2";
     default:
@@ -113,8 +116,8 @@ namespace winrt::WireBar::implementation
     } };
 
     _bannerViews = { {
-      { AlertPanel(), AlertIcon(), AlertTitle(), AlertLines(), false },
-      { PinnedAlertPanel(), PinnedAlertIcon(), PinnedAlertTitle(), PinnedAlertLines(), true }
+      { AlertPanel(), AlertContent(), AlertIcon(), AlertTitle(), AlertLines(), false },
+      { PinnedAlertPanel(), PinnedAlertContent(), PinnedAlertIcon(), PinnedAlertTitle(), PinnedAlertLines(), true }
     } };
   }
 
@@ -157,7 +160,8 @@ namespace winrt::WireBar::implementation
     auto isPinned = _widget && _widget.GameBarDisplayMode() == XboxGameBarDisplayMode::PinnedOnly;
 
     FullView().Visibility(isPinned ? Visibility::Collapsed : Visibility::Visible);
-    PinnedView().Visibility(isPinned ? Visibility::Visible : Visibility::Collapsed);
+    if (!isPinned) FitHeight();
+    PinnedView().Visibility(isPinned && _isPinnedShown ? Visibility::Visible : Visibility::Collapsed);
     PinnedView().Opacity(_widget && isPinned ? _widget.RequestedOpacity() : 1.0);
   }
 
@@ -185,13 +189,18 @@ namespace winrt::WireBar::implementation
     FooterText().Text(model.Footer);
     FooterDetailText().Text(model.FooterDetail);
 
-    auto icon = model.Banner ? std::optional(model.Banner->Icon) : std::nullopt;
-    auto isIconChanged = icon != _bannerIcon;
-    _bannerIcon = icon;
-    for (auto& view : _bannerViews) ApplyBanner(view, model.Banner, isIconChanged);
+    ApplyBanner(_bannerViews[0], model.Banner);
+    ApplyBanner(_bannerViews[1], model.PinnedBanner);
+
+    if (model.IsPinnedShown != _isPinnedShown)
+    {
+      _isPinnedShown = model.IsPinnedShown;
+      _logger.log(log_severity::information, "Pinned view {}.", _isPinnedShown ? "shown" : "hidden");
+      UpdateLayout();
+    }
 
     ApplyButtons(model);
-    EnsureHeight();
+    FitHeight();
   }
 
   void WidgetPage::ApplyButtons(WidgetModel const& model)
@@ -213,19 +222,31 @@ namespace winrt::WireBar::implementation
     AlertButtons().Visibility(visible.empty() ? Visibility::Collapsed : Visibility::Visible);
   }
 
-  void WidgetPage::EnsureHeight()
+  void WidgetPage::FitHeight()
   {
-    //An alert must not be cut off: the widget grows to fit it, and is left at that size
+    //The widget is as tall as the full view: it grows for an alert, and shrinks back once it clears. Pinned, it keeps
+    //its size, which the strip and its banner fit in.
     if (!_widget || FullView().Visibility() != Visibility::Visible) return;
 
     auto bounds = Window::Current().Bounds();
     FullView().Measure(Size(bounds.Width, numeric_limits<float>::infinity()));
     auto height = ceil(FullView().DesiredSize().Height);
-    if (height <= bounds.Height + 0.5f || height <= _requestedHeight) return;
+    if (abs(height - bounds.Height) < 1.f || height == _requestedHeight) return;
 
     _requestedHeight = height;
-    _logger.log(log_severity::information, "Growing the widget to {:.0f} px for its content.", height);
-    _widget.TryResizeWindowAsync(Size(bounds.Width, height));
+    _logger.log(log_severity::information, "Fitting the widget to {:.0f} px from {:.0f} px.", height, bounds.Height);
+    ResizeAsync(Size(bounds.Width, height));
+  }
+
+  fire_and_forget WidgetPage::ResizeAsync(Size size)
+  {
+    auto weak = get_weak();
+    auto isResized = co_await _widget.TryResizeWindowAsync(size);
+    if (isResized) co_return;
+
+    //Asked again at the next refresh
+    _logger.log(log_severity::warning, "Game Bar did not resize the widget to {:.0f} px.", size.Height);
+    if (auto self = weak.get(); self && self->_requestedHeight == size.Height) self->_requestedHeight = 0.f;
   }
 
   void WidgetPage::OnCloseNowClicked(IInspectable const& /*sender*/, RoutedEventArgs const& /*e*/)
@@ -275,12 +296,14 @@ namespace winrt::WireBar::implementation
     view.CompactUnit.Text(FormatUnit(model.Unit));
   }
 
-  void WidgetPage::ApplyBanner(BannerView const& view, std::optional<BannerModel> const& model, bool isIconChanged)
+  void WidgetPage::ApplyBanner(BannerView& view, std::optional<BannerModel> const& model)
   {
     view.Panel.Visibility(model ? Visibility::Visible : Visibility::Collapsed);
     if (!model) return;
 
-    auto& colors = GetColors(model->Level);
+    auto isProtected = model->Icon == BannerIcon::Protected;
+    auto& colors = isProtected ? ProtectedColors : GetColors(model->Level);
+    view.Content.HorizontalAlignment(isProtected ? HorizontalAlignment::Center : HorizontalAlignment::Stretch);
     auto background = colors.BannerBackground;
     if (view.IsTranslucent) background.A = 0xEB;
 
@@ -288,8 +311,12 @@ namespace winrt::WireBar::implementation
     view.Panel.BorderBrush(MakeBrush(colors.BannerBorder));
 
     //A geometry belongs to one path, so each banner parses its own
-    if (isIconChanged) view.Icon.Data(XamlBindingHelper::ConvertValue(xaml_typename<Geometry>(), box_value(GetIconGeometry(model->Icon))).as<Geometry>());
-    view.Icon.Stroke(MakeBrush(colors.Accent));
+    if (view.ShownIcon != model->Icon)
+    {
+      view.ShownIcon = model->Icon;
+      view.Icon.Data(XamlBindingHelper::ConvertValue(xaml_typename<Geometry>(), box_value(GetIconGeometry(model->Icon))).as<Geometry>());
+    }
+    view.Icon.Stroke(MakeBrush(isProtected ? colors.Bar : colors.Accent)); //the shield is a shade deeper than its title
 
     view.Title.Text(model->Title);
     view.Title.Foreground(MakeBrush(colors.Accent));

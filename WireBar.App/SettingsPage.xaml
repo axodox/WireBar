@@ -143,7 +143,7 @@
                     <ToggleButton x:Name="OverlayAmbientButton" Content="Ambient" Style="{StaticResource Segment}" CornerRadius="0,4,4,0" Click="OnOverlayModeClicked" />
                   </StackPanel>
                 </Grid>
-                <TextBlock Text="Ambient: hidden until a warning or alarm, and stays up until it clears." Style="{StaticResource Note}" />
+                <TextBlock Text="Ambient: hidden until a warning, an alarm or protection off, and stays up until it clears." Style="{StaticResource Note}" />
                 <CheckBox x:Name="ShowNoticeCheckBox" Content="Show protected splash screen" Click="OnSettingClicked" />
                 <Grid x:Name="NoticePanel" Margin="28,0,0,0" RowSpacing="4" ColumnSpacing="8">
                   <Grid.ColumnDefinitions>

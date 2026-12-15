@@ -75,6 +75,7 @@ namespace WireBar
       _state.Device.IsConnected = false;
       _state.Reading.reset();
       _state.Alert = {};
+      _state.IsProtectedNoticeShown = false;
     }
 
     _events.raise(StateChanged, this);
@@ -111,6 +112,16 @@ namespace WireBar
       {
         lock_guard lock(_mutex);
         _state.Alert = alert;
+      }
+      _events.raise(StateChanged, this);
+      break;
+    }
+    case MessageType::Notice:
+    {
+      auto notice = DeserializeNotice(message);
+      {
+        lock_guard lock(_mutex);
+        _state.IsProtectedNoticeShown = notice.IsProtectedShown;
       }
       _events.raise(StateChanged, this);
       break;

@@ -36,17 +36,19 @@ namespace winrt::WireBar::implementation
     struct BannerView
     {
       Windows::UI::Xaml::Controls::Border Panel{ nullptr };
+      Windows::UI::Xaml::Controls::Grid Content{ nullptr };
       Windows::UI::Xaml::Shapes::Path Icon{ nullptr };
       Windows::UI::Xaml::Controls::TextBlock Title{ nullptr };
       Windows::UI::Xaml::Controls::TextBlock Lines{ nullptr };
       bool IsTranslucent = false;
+      std::optional<::WireBar::BannerIcon> ShownIcon; //a geometry is parsed only when it changes
     };
 
     Microsoft::Gaming::XboxGameBar::XboxGameBarWidget _widget{ nullptr };
     std::unique_ptr<::WireBar::LiveBinding> _liveBinding;
     std::array<MetricView, 3> _metricViews;
     std::array<BannerView, 2> _bannerViews;
-    std::optional<::WireBar::BannerIcon> _bannerIcon;
+    bool _isPinnedShown = true;
     float _requestedHeight = 0.f;
     std::optional<uint8_t> _stripOpacity;
 
@@ -64,9 +66,10 @@ namespace winrt::WireBar::implementation
     void Refresh(::WireBar::LiveState const& state);
     void ApplyMetric(MetricView const& view, ::WireBar::MetricModel const& model, bool hasMetrics);
     void ApplyButtons(::WireBar::WidgetModel const& model);
-    void EnsureHeight();
+    void FitHeight();
+    fire_and_forget ResizeAsync(Windows::Foundation::Size size);
     void SendAlertCommand(::WireBar::Alerts::AlertCommand command);
-    void ApplyBanner(BannerView const& view, std::optional<::WireBar::BannerModel> const& model, bool isIconChanged);
+    void ApplyBanner(BannerView& view, std::optional<::WireBar::BannerModel> const& model);
 
     void LogWidgetState(std::string_view reason) const;
     fire_and_forget OnSettingsClicked(Microsoft::Gaming::XboxGameBar::XboxGameBarWidget sender, Windows::Foundation::IInspectable args);

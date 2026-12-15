@@ -74,7 +74,8 @@ namespace
 
 namespace WireBar
 {
-  WidgetModel BuildWidgetModel(const LiveState& state)
+  //The full view's model, which the pinned one starts from
+  WidgetModel BuildFullModel(const LiveState& state)
   {
     WidgetModel result;
 
@@ -134,6 +135,21 @@ namespace WireBar
       result.CanDismiss = alert.Level == AlertLevel::Warning && alert.CanDismiss;
     }
 
+    return result;
+  }
+
+  WidgetModel BuildWidgetModel(const LiveState& state)
+  {
+    auto result = BuildFullModel(state);
+
+    //Pinned: an alert or protection off before the splash screen
+    result.PinnedBanner = result.Banner;
+    if (!result.PinnedBanner && state.IsProtectedNoticeShown)
+    {
+      result.PinnedBanner = BannerModel{ .Level = AlertLevel::Normal, .Icon = BannerIcon::Protected, .Title = L"Protected by WireView" };
+    }
+
+    result.IsPinnedShown = *state.Settings.Overlay == Settings::OverlayMode::Always || result.PinnedBanner.has_value();
     return result;
   }
 }

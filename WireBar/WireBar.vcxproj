@@ -76,6 +76,8 @@
     <ClInclude Include="Alerts\AlertToasts.h" />
     <ClInclude Include="Alerts\ToastActivator.h" />
     <ClInclude Include="Alerts\ProcessControl.h" />
+    <ClInclude Include="Notice\GpuLoadMonitor.h" />
+    <ClInclude Include="Notice\ProtectedNotice.h" />
     <ClInclude Include="Settings\SettingsStore.h" />
   </ItemGroup>
   <ItemGroup>
@@ -99,6 +101,8 @@
     <ClCompile Include="Alerts\AlertToasts.cpp" />
     <ClCompile Include="Alerts\ToastActivator.cpp" />
     <ClCompile Include="Alerts\ProcessControl.cpp" />
+    <ClCompile Include="Notice\GpuLoadMonitor.cpp" />
+    <ClCompile Include="Notice\ProtectedNotice.cpp" />
     <ClCompile Include="Settings\SettingsStore.cpp" />
   </ItemGroup>
   <ItemGroup>

@@ -23,7 +23,8 @@ namespace WireBar
   {
     ProtectionOff,
     Warning,
-    Alarm
+    Alarm,
+    Protected
   };
 
   //Takes the footer's place in the full view, and shows under the strip when pinned
@@ -42,6 +43,10 @@ namespace WireBar
     std::wstring Footer;       //"Protected · WireView Pro II"
     std::wstring FooterDetail; //"12.08 V · 48.0 A"
     std::optional<BannerModel> Banner;
+
+    //Pinned: in ambient mode the strip shows only with a banner, which may be the protected splash screen
+    bool IsPinnedShown = true;
+    std::optional<BannerModel> PinnedBanner;
 
     //The alert's buttons, in the full view
     bool CanCloseNow = false;

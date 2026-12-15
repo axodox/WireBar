@@ -17,7 +17,8 @@ namespace WireBar::Ipc
     Settings,
     LimitsRequest,
     AlertState,
-    AlertCommand
+    AlertCommand,
+    Notice
   };
 
   //Sent by a client once it is connected; the tray app answers with the device's state and its last reading
@@ -46,6 +47,13 @@ namespace WireBar::Ipc
   //Sent by a client for the widget's buttons
   using AlertCommandMessage = Alerts::AlertCommand;
 
+  //Sent by the tray app when the "Protected" splash screen comes and goes, and on hello: in ambient mode, the pinned
+  //widget shows itself briefly when a game starts
+  struct NoticeMessage
+  {
+    bool IsProtectedShown = false;
+  };
+
   MessageType GetMessageType(std::span<const uint8_t> message);
 
   std::vector<uint8_t> Serialize(const HelloMessage& message);
@@ -54,6 +62,7 @@ namespace WireBar::Ipc
   std::vector<uint8_t> Serialize(const SettingsMessage& message);
   std::vector<uint8_t> Serialize(const AlertStateMessage& message);
   std::vector<uint8_t> Serialize(AlertCommandMessage message);
+  std::vector<uint8_t> Serialize(const NoticeMessage& message);
   std::vector<uint8_t> SerializeLimitsRequest(); //by a client, to have the device's limits read again
 
   HelloMessage DeserializeHello(std::span<const uint8_t> message);
@@ -62,6 +71,7 @@ namespace WireBar::Ipc
 
   AlertStateMessage DeserializeAlertState(std::span<const uint8_t> message);
   AlertCommandMessage DeserializeAlertCommand(std::span<const uint8_t> message);
+  NoticeMessage DeserializeNotice(std::span<const uint8_t> message);
 
   //Values out of range are corrected, see UserSettings::Validate
   SettingsMessage DeserializeSettings(std::span<const uint8_t> message);

@@ -11,6 +11,7 @@ namespace WireBar
     Device::DeviceState Device;
     std::optional<Ipc::ReadingMessage> Reading;
     Alerts::AlertState Alert;
+    bool IsProtectedNoticeShown = false; //the splash screen when a game starts, in ambient mode
 
     //The defaults until the tray app sends them; the revision counts the times it did
     Settings::UserSettings Settings;

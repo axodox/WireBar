@@ -61,7 +61,7 @@ namespace
   }
 
   //Asks the running instance to open the settings, allowing it to take the foreground; or with /simulate:warning,
-  ///simulate:alarm or /simulate:off, to simulate (it only does so with WIREBAR_DEBUG=1)
+  ///simulate:alarm, /simulate:off or /simulate:splash, to simulate (it only does so with WIREBAR_DEBUG=1)
   void ForwardToRunningInstance(wstring_view commandLine)
   {
     auto window = FindWindowW(TrayApp::WindowClassName, nullptr);
@@ -76,6 +76,7 @@ namespace
       auto simulation = TrayApp::Simulation::None;
       if (commandLine.find(L"/simulate:warning") != wstring_view::npos) simulation = TrayApp::Simulation::Warning;
       if (commandLine.find(L"/simulate:alarm") != wstring_view::npos) simulation = TrayApp::Simulation::Alarm;
+      if (commandLine.find(L"/simulate:splash") != wstring_view::npos) simulation = TrayApp::Simulation::Splash;
       PostMessageW(window, TrayApp::SimulateMessage, WPARAM(simulation), 0);
       return;
     }

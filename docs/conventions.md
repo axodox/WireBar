@@ -45,6 +45,8 @@ Unpaint, Lux and axodox-common do. This page lists only what WireBar adds to the
 * With the environment variable `WIREBAR_DEBUG=1`, the tray menu can simulate a warning or an alarm, as can starting
   `WireBar.exe /simulate:warning`, `/simulate:alarm` or `/simulate:off` beside the running tray app. They change the
   readings as if over a threshold; a simulated alarm's actions are only logged. Turn the siren off in settings first.
+  `/simulate:splash` (or the menu's "Show the protected splash screen") shows the pinned widget's splash screen, as a
+  game starting would in ambient mode.
 * WireBar registers no URI scheme: nothing outside the PC's own programs, such as a website, can drive it. The toasts'
   buttons reach the tray app through its toast activator (COM), the way Windows provides for packaged desktop apps.
 

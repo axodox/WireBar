@@ -4,6 +4,7 @@
 #include "Ipc/Messages.h"
 #include "Ipc/PipeNames.h"
 #include "Ipc/PipeSecurity.h"
+#include "Gpu/GpuList.h"
 
 using namespace Axodox::Infrastructure;
 using namespace std;
@@ -13,6 +14,7 @@ using namespace WireBar::Alerts;
 using namespace WireBar::Device;
 using namespace WireBar::Infrastructure;
 using namespace WireBar::Ipc;
+using namespace WireBar::Notice;
 using namespace WireBar::Settings;
 
 namespace WireBar
@@ -65,6 +67,8 @@ namespace WireBar
 
   TrayApp::~TrayApp()
   {
+    _gpuLoadMonitor.reset();
+
     //The server first, as its threads read the monitor's state
     _server.reset();
     _monitor.reset();
@@ -150,7 +154,12 @@ namespace WireBar
       OnToastCommand(AlertToasts::Command(wParam));
       return 0;
     case SimulateMessage:
-      if (_isDebug) Simulate(Simulation(wParam));
+      if (!_isDebug) return 0;
+      if (Simulation(wParam) == Simulation::Splash) ShowNotice();
+      else Simulate(Simulation(wParam));
+      return 0;
+    case _gpuLoadMessage:
+      OnGpuLoad(float(wParam) / 10.f);
       return 0;
     case WM_TIMER:
       if (wParam == _protectionOffTimer)
@@ -159,6 +168,10 @@ namespace WireBar
         KillTimer(_window, _protectionOffTimer);
         _wasConnected = true;
         UpdateProtectionOff();
+      }
+      else if (wParam == _noticeTimer)
+      {
+        HideNotice();
       }
       return 0;
     case WM_DESTROY:
@@ -215,6 +228,7 @@ namespace WireBar
       AppendMenuW(menu, MF_STRING | (_simulation == Simulation::Warning ? MF_CHECKED : 0), UINT_PTR(MenuCommand::SimulateWarning), L"Simulate a power warning");
       AppendMenuW(menu, MF_STRING | (_simulation == Simulation::Alarm ? MF_CHECKED : 0), UINT_PTR(MenuCommand::SimulateAlarm), L"Simulate a wire over its limit (actions only logged)");
       AppendMenuW(menu, MF_STRING | (_simulation == Simulation::None ? MF_GRAYED : 0), UINT_PTR(MenuCommand::StopSimulation), L"Stop simulating");
+      AppendMenuW(menu, MF_STRING, UINT_PTR(MenuCommand::ShowSplash), L"Show the protected splash screen");
     }
     AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
     AppendMenuW(menu, MF_STRING, UINT_PTR(MenuCommand::Exit), L"Exit");
@@ -241,6 +255,9 @@ namespace WireBar
       break;
     case MenuCommand::StopSimulation:
       Simulate(Simulation::None);
+      break;
+    case MenuCommand::ShowSplash:
+      ShowNotice();
       break;
     case MenuCommand::Exit:
       RemoveIcon();
@@ -471,6 +488,57 @@ namespace WireBar
   void TrayApp::ApplySettings(const UserSettings& settings)
   {
     _monitor->ReadInterval(milliseconds(*settings.ReadInterval));
+    UpdateGpuLoadMonitor(settings);
+  }
+
+  void TrayApp::UpdateGpuLoadMonitor(const UserSettings& settings)
+  {
+    //The load is only watched for the splash screen, which only ambient mode shows
+    auto isNeeded = *settings.Overlay == OverlayMode::Ambient && *settings.ShowProtectedNotice;
+    auto gpu = isNeeded ? Gpu::FindGpu(*settings.GpuVendorId, *settings.GpuDeviceId) : nullopt;
+    if (!gpu)
+    {
+      if (isNeeded) _logger.log(log_severity::warning, "No dedicated GPU found for the protected splash screen.");
+      _gpuLoadMonitor.reset();
+      _protectedNotice.Reset();
+      HideNotice();
+      return;
+    }
+
+    auto& luid = gpu->Luid;
+    if (_gpuLoadMonitor && _gpuLoadMonitor->GpuLuid().LowPart == luid.LowPart && _gpuLoadMonitor->GpuLuid().HighPart == luid.HighPart) return;
+
+    _logger.log(log_severity::information, L"Protected splash screen on: watching {}.", gpu->Name);
+    _gpuLoadMonitor.reset();
+    _protectedNotice.Reset();
+    _gpuLoadMonitor = make_unique<GpuLoadMonitor>(luid, [window = _window](float load) {
+      PostMessageW(window, _gpuLoadMessage, WPARAM(lround(load * 10.f)), 0);
+    });
+  }
+
+  void TrayApp::OnGpuLoad(float load)
+  {
+    if (!_gpuLoadMonitor) return;
+    if (_protectedNotice.Update(load, _settingsStore.Get(), steady_clock::now())) ShowNotice();
+  }
+
+  void TrayApp::ShowNotice()
+  {
+    auto duration = *_settingsStore.Get().NoticeShowDuration;
+    _logger.log(log_severity::information, "Showing the protected splash screen for {:.0f} s.", duration);
+
+    _isNoticeShown = true;
+    _server->Broadcast(Serialize(NoticeMessage{ .IsProtectedShown = true }));
+    SetTimer(_window, _noticeTimer, UINT(duration * 1000.f), nullptr);
+  }
+
+  void TrayApp::HideNotice()
+  {
+    if (!_isNoticeShown) return;
+
+    KillTimer(_window, _noticeTimer);
+    _isNoticeShown = false;
+    if (_server) _server->Broadcast(Serialize(NoticeMessage{ .IsProtectedShown = false }));
   }
 
   void TrayApp::OnMessageReceived(PipeChannel* sender, span<const uint8_t> message)
@@ -486,6 +554,7 @@ namespace WireBar
       sender->Send(Serialize(_settingsStore.Get()));
       sender->Send(Serialize(_monitor->State()));
       sender->Send(Serialize(AlertState()));
+      sender->Send(Serialize(NoticeMessage{ .IsProtectedShown = _isNoticeShown }));
       if (auto reading = _monitor->LastReading()) sender->Send(Serialize(ReadingMessage{ .Sequence = _sequence, .Sensors = *reading }));
       break;
     }

@@ -100,6 +100,14 @@ namespace WireBar::Ipc
     return move(stream).as_vector();
   }
 
+  vector<uint8_t> Serialize(const NoticeMessage& message)
+  {
+    memory_stream stream;
+    stream.write(MessageType::Notice);
+    stream.write(message.IsProtectedShown);
+    return move(stream).as_vector();
+  }
+
   vector<uint8_t> SerializeLimitsRequest()
   {
     memory_stream stream;
@@ -175,6 +183,15 @@ namespace WireBar::Ipc
 
     AlertCommandMessage result;
     stream.read(result);
+    return result;
+  }
+
+  NoticeMessage DeserializeNotice(span<const uint8_t> message)
+  {
+    auto stream = OpenMessage(message);
+
+    NoticeMessage result;
+    stream.read(result.IsProtectedShown);
     return result;
   }
 

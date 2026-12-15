@@ -5,6 +5,8 @@
 #include "Alerts/ToastActivator.h"
 #include "Device/DeviceMonitor.h"
 #include "Ipc/PipeServer.h"
+#include "Notice/GpuLoadMonitor.h"
+#include "Notice/ProtectedNotice.h"
 #include "Settings/SettingsStore.h"
 
 namespace WireBar
@@ -21,14 +23,16 @@ namespace WireBar
 
     //Testing, with the WIREBAR_DEBUG environment variable set to 1: posted by a second instance started with
     ///simulate:warning, /simulate:alarm or /simulate:off (or picked from the tray menu), to change the readings as if
-    //over a threshold; a simulated alarm's actions are only logged
+    //over a threshold, a simulated alarm's actions being only logged; or with /simulate:splash, to show the protected
+    //splash screen as if a game started
     static constexpr UINT SimulateMessage = WM_APP + 7;
 
     enum class Simulation : uint8_t
     {
       None,
       Warning,
-      Alarm
+      Alarm,
+      Splash //shows the protected splash screen, as if a game started
     };
 
     explicit TrayApp(bool isUserLaunch);
@@ -47,7 +51,9 @@ namespace WireBar
     static constexpr UINT _settingsMessage = WM_APP + 6;
     static constexpr UINT _alertCommandMessage = WM_APP + 8;
     static constexpr UINT _toastMessage = WM_APP + 9;
+    static constexpr UINT _gpuLoadMessage = WM_APP + 10; //wParam: the load in tenths of %
     static constexpr UINT_PTR _protectionOffTimer = 1;
+    static constexpr UINT_PTR _noticeTimer = 2;
 
     //How long after startup a missing WireView counts as disconnected, as finding it takes a moment
     static constexpr UINT _protectionOffDelay = 10000;
@@ -59,6 +65,7 @@ namespace WireBar
       SimulateWarning,
       SimulateAlarm,
       StopSimulation,
+      ShowSplash,
       Exit
     };
 
@@ -84,6 +91,11 @@ namespace WireBar
     std::unique_ptr<Alerts::ToastActivator> _toastActivator;
     bool _wasConnected = false;
 
+    //The protected splash screen, in ambient mode
+    std::unique_ptr<Notice::GpuLoadMonitor> _gpuLoadMonitor;
+    Notice::ProtectedNotice _protectedNotice;
+    std::atomic_bool _isNoticeShown = false; //read by the pipe's threads too
+
     static LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM wParam, LPARAM lParam);
     LRESULT HandleMessage(UINT message, WPARAM wParam, LPARAM lParam);
 
@@ -106,6 +118,10 @@ namespace WireBar
     void Simulate(Simulation simulation);
     void OnSettingsChanged();
     void ApplySettings(const Settings::UserSettings& settings);
+    void UpdateGpuLoadMonitor(const Settings::UserSettings& settings);
+    void OnGpuLoad(float load);
+    void ShowNotice();
+    void HideNotice();
     void OnMessageReceived(Ipc::PipeChannel* sender, std::span<const uint8_t> message);
   };
 }
