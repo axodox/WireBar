@@ -16,9 +16,10 @@
     <TextBlock x:Name="HostText" Grid.Row="1" Foreground="#A3A3A3" />
     <Border Grid.Row="2" Padding="16,14" CornerRadius="10" Background="#232326">
       <StackPanel Spacing="4">
-        <TextBlock Text="Live value from the tray app" FontSize="12" Foreground="#A3A3A3" />
+        <TextBlock Text="Live values from the tray app" FontSize="12" Foreground="#A3A3A3" />
         <TextBlock x:Name="PowerText" Text="— W" FontSize="28" FontWeight="SemiBold" />
         <TextBlock x:Name="StatusText" Text="Connecting…" FontSize="12" Foreground="#A3A3A3" />
+        <TextBlock x:Name="DeviceText" FontSize="12" Foreground="#A3A3A3" TextWrapping="Wrap" />
       </StackPanel>
     </Border>
   </Grid>

@@ -55,10 +55,16 @@
     </ClCompile>
     <Link>
       <SubSystem>Windows</SubSystem>
-      <AdditionalDependencies>bcrypt.lib;userenv.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>bcrypt.lib;setupapi.lib;userenv.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClInclude Include="Device\DeviceMonitor.h" />
+    <ClInclude Include="Device\PortFinder.h" />
+    <ClInclude Include="Device\SensorMutex.h" />
+    <ClInclude Include="Device\SerialPort.h" />
+    <ClInclude Include="Device\WireViewDevice.h" />
+    <ClInclude Include="Device\WireViewProtocol.h" />
     <ClInclude Include="Infrastructure\Package.h" />
     <ClInclude Include="Ipc\PipeSecurity.h" />
     <ClInclude Include="Ipc\PipeServer.h" />
@@ -66,6 +72,12 @@
     <ClInclude Include="TrayApp.h" />
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="Device\DeviceMonitor.cpp" />
+    <ClCompile Include="Device\PortFinder.cpp" />
+    <ClCompile Include="Device\SensorMutex.cpp" />
+    <ClCompile Include="Device\SerialPort.cpp" />
+    <ClCompile Include="Device\WireViewDevice.cpp" />
+    <ClCompile Include="Device\WireViewProtocol.cpp" />
     <ClCompile Include="Infrastructure\Package.cpp" />
     <ClCompile Include="Ipc\PipeSecurity.cpp" />
     <ClCompile Include="Ipc\PipeServer.cpp" />

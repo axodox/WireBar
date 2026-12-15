@@ -3,6 +3,20 @@
 
 using namespace Axodox::Storage;
 using namespace std;
+using namespace WireBar::Device;
+
+namespace
+{
+  using namespace WireBar::Ipc;
+
+  array_stream OpenMessage(span<const uint8_t> message)
+  {
+    array_stream stream{ message };
+    MessageType type;
+    stream.read(type);
+    return stream;
+  }
+}
 
 namespace WireBar::Ipc
 {
@@ -20,12 +34,26 @@ namespace WireBar::Ipc
     return move(stream).as_vector();
   }
 
+  vector<uint8_t> Serialize(const DeviceStateMessage& message)
+  {
+    memory_stream stream;
+    stream.write(MessageType::DeviceState);
+    stream.write(message.IsConnected);
+    stream.write(message.HasDevice);
+    stream.write(message.Device.Model);
+    stream.write(message.Device.FirmwareVersion);
+    stream.write(message.Device.ConfigVersion);
+    stream.write(message.Device.Port);
+    stream.write(message.Limits);
+    return move(stream).as_vector();
+  }
+
   vector<uint8_t> Serialize(const ReadingMessage& message)
   {
     memory_stream stream;
     stream.write(MessageType::Reading);
     stream.write(message.Sequence);
-    stream.write(message.Power);
+    stream.write(message.Sensors);
     return move(stream).as_vector();
   }
 
@@ -38,9 +66,7 @@ namespace WireBar::Ipc
 
   HelloMessage DeserializeHello(span<const uint8_t> message)
   {
-    array_stream stream{ message };
-    MessageType type;
-    stream.read(type);
+    auto stream = OpenMessage(message);
 
     HelloMessage result;
     stream.read(result.ProcessId);
@@ -48,15 +74,28 @@ namespace WireBar::Ipc
     return result;
   }
 
+  DeviceStateMessage DeserializeDeviceState(span<const uint8_t> message)
+  {
+    auto stream = OpenMessage(message);
+
+    DeviceStateMessage result;
+    stream.read(result.IsConnected);
+    stream.read(result.HasDevice);
+    stream.read(result.Device.Model);
+    stream.read(result.Device.FirmwareVersion);
+    stream.read(result.Device.ConfigVersion);
+    stream.read(result.Device.Port);
+    stream.read(result.Limits);
+    return result;
+  }
+
   ReadingMessage DeserializeReading(span<const uint8_t> message)
   {
-    array_stream stream{ message };
-    MessageType type;
-    stream.read(type);
+    auto stream = OpenMessage(message);
 
     ReadingMessage result;
     stream.read(result.Sequence);
-    stream.read(result.Power);
+    stream.read(result.Sensors);
     return result;
   }
 }

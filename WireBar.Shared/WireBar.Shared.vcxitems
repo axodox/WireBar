@@ -16,12 +16,14 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="$(MSBuildThisFileDirectory)SharedIncludes.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)Device\DeviceData.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Ipc\Messages.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Ipc\PipeChannel.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Ipc\PipeClient.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Ipc\PipeNames.h" />
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="$(MSBuildThisFileDirectory)Device\DeviceData.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)Ipc\Messages.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)Ipc\PipeChannel.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)Ipc\PipeClient.cpp" />

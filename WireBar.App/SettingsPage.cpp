@@ -3,6 +3,7 @@
 #if __has_include("SettingsPage.g.cpp")
 #include "SettingsPage.g.cpp"
 #endif
+#include "LiveText.h"
 #include "Snapshot.h"
 
 using namespace Axodox::Infrastructure;
@@ -23,8 +24,8 @@ namespace winrt::WireBar::implementation
 
     _liveBinding = make_unique<::WireBar::LiveBinding>(
       Dispatcher(),
-      [weak = get_weak()](bool isConnected, std::optional<ReadingMessage> const& reading) {
-        if (auto self = weak.get()) self->Refresh(isConnected, reading);
+      [weak = get_weak()](::WireBar::LiveState const& state) {
+        if (auto self = weak.get()) self->Refresh(state);
       },
       [weak = get_weak(), isInGameBar] {
         if (auto self = weak.get()) ::WireBar::SaveSnapshotAsync(self->Root(), isInGameBar ? L"Snapshot-SettingsWidget" : L"Snapshot-SettingsWindow");
@@ -36,9 +37,10 @@ namespace winrt::WireBar::implementation
     _liveBinding.reset();
   }
 
-  void SettingsPage::Refresh(bool isConnected, std::optional<ReadingMessage> const& reading)
+  void SettingsPage::Refresh(::WireBar::LiveState const& state)
   {
-    if (reading) PowerText().Text(std::format(L"{:.0f} W", reading->Power));
-    StatusText().Text(isConnected ? std::format(L"Connected · #{}", reading ? reading->Sequence : 0) : L"Not connected to the tray app");
+    PowerText().Text(::WireBar::FormatPower(state));
+    StatusText().Text(::WireBar::FormatReadingSummary(state));
+    DeviceText().Text(::WireBar::FormatDeviceSummary(state));
   }
 }

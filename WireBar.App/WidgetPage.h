@@ -24,7 +24,7 @@ namespace winrt::WireBar::implementation
     Microsoft::Gaming::XboxGameBar::XboxGameBarWidget::ClickThroughEnabledChanged_revoker _clickThroughEnabledChangedRevoker;
     Microsoft::Gaming::XboxGameBar::XboxGameBarWidget::WindowStateChanged_revoker _windowStateChangedRevoker;
 
-    void Refresh(bool isConnected, std::optional<::WireBar::Ipc::ReadingMessage> const& reading);
+    void Refresh(::WireBar::LiveState const& state);
     void LogWidgetState(std::string_view reason) const;
     fire_and_forget OnSettingsClicked(Microsoft::Gaming::XboxGameBar::XboxGameBarWidget sender, Windows::Foundation::IInspectable args);
   };

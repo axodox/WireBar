@@ -7,7 +7,7 @@ namespace WireBar
   class LiveBinding
   {
   public:
-    using RefreshHandler = std::function<void(bool isConnected, std::optional<Ipc::ReadingMessage> const& reading)>;
+    using RefreshHandler = std::function<void(LiveState const& state)>;
     using SnapshotHandler = std::function<void()>;
 
     LiveBinding(winrt::Windows::UI::Core::CoreDispatcher dispatcher, RefreshHandler refresh, SnapshotHandler snapshot);
@@ -20,7 +20,7 @@ namespace WireBar
     winrt::Windows::UI::Core::CoreDispatcher _dispatcher;
     RefreshHandler _refresh;
     SnapshotHandler _snapshot;
-    Axodox::Infrastructure::event_subscription _connectionChangedSubscription;
+    Axodox::Infrastructure::event_subscription _stateChangedSubscription;
     Axodox::Infrastructure::event_subscription _readingReceivedSubscription;
     Axodox::Infrastructure::event_subscription _snapshotRequestedSubscription;
 

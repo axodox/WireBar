@@ -18,7 +18,7 @@ namespace winrt::WireBar::implementation
     Microsoft::Gaming::XboxGameBar::XboxGameBarWidget _widget{ nullptr };
     std::unique_ptr<::WireBar::LiveBinding> _liveBinding;
 
-    void Refresh(bool isConnected, std::optional<::WireBar::Ipc::ReadingMessage> const& reading);
+    void Refresh(::WireBar::LiveState const& state);
   };
 }
 

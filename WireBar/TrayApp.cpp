@@ -8,6 +8,7 @@
 using namespace Axodox::Infrastructure;
 using namespace std;
 using namespace winrt;
+using namespace WireBar::Device;
 using namespace WireBar::Infrastructure;
 using namespace WireBar::Ipc;
 
@@ -28,6 +29,11 @@ namespace WireBar
     _window = check_pointer(CreateWindowExW(0, WindowClassName, L"WireBar", WS_OVERLAPPED, 0, 0, 0, 0, nullptr, nullptr, instance, this));
     _taskbarCreatedMessage = RegisterWindowMessageW(L"TaskbarCreated");
 
+    //Its events are passed to the window's thread, which owns the pipe's broadcasts and the icon
+    _monitor = make_unique<DeviceMonitor>();
+    _stateChangedSubscription = _monitor->StateChanged([window = _window](DeviceMonitor*) { PostMessageW(window, _deviceStateMessage, 0, 0); });
+    _readingReceivedSubscription = _monitor->ReadingReceived([window = _window](DeviceMonitor*) { PostMessageW(window, _readingMessage, 0, 0); });
+
     auto security = GetPackagePipeSecurity(PipeName);
     _server = make_unique<PipeServer>(security.Path, security.Descriptor);
     _clientConnectedSubscription = _server->ClientConnected([](PipeServer*, PipeChannel*) {
@@ -37,14 +43,17 @@ namespace WireBar
     _server->Open();
 
     AddIcon();
-    SetTimer(_window, _readingTimer, 1000, nullptr);
+    UpdateTip();
+    _monitor->Open();
 
     if (isUserLaunch) OpenSettings();
   }
 
   TrayApp::~TrayApp()
   {
+    //The server first, as its threads read the monitor's state
     _server.reset();
+    _monitor.reset();
     if (_window)
     {
       RemoveIcon();
@@ -106,8 +115,13 @@ namespace WireBar
     case SnapshotMessage:
       RequestSnapshots();
       return 0;
+    case _deviceStateMessage:
+      OnDeviceStateChanged();
+      return 0;
+    case _readingMessage:
+      OnReadingReceived();
+      return 0;
     case WM_TIMER:
-      if (wParam == _readingTimer) SendReading();
       if (wParam == _snapshotTimer)
       {
         KillTimer(_window, _snapshotTimer);
@@ -218,24 +232,52 @@ namespace WireBar
     _logger.log(log_severity::information, "Snapshot requested from {} clients.", _server->ClientCount());
   }
 
-  void TrayApp::SendReading()
+  void TrayApp::OnDeviceStateChanged()
   {
-    //Spike: a power reading wandering around an RTX 5090's sustained draw
-    ReadingMessage reading{
-      .Sequence = ++_sequence,
-      .Power = 575.f + 10.f * float(sin(_sequence / 5.0))
-    };
-
-    _server->Broadcast(Serialize(reading));
-    UpdateTip(std::format(L"WireBar\n{:.0f} W · {} client(s)", reading.Power, _server->ClientCount()));
+    _server->Broadcast(Serialize(_monitor->State()));
+    UpdateTip();
   }
 
-  void TrayApp::OnMessageReceived(PipeChannel* /*sender*/, span<const uint8_t> message)
+  void TrayApp::OnReadingReceived()
+  {
+    auto reading = _monitor->LastReading();
+    if (!reading) return;
+
+    _server->Broadcast(Serialize(ReadingMessage{ .Sequence = ++_sequence, .Sensors = *reading }));
+    UpdateTip();
+  }
+
+  void TrayApp::UpdateTip()
+  {
+    auto state = _monitor->State();
+    auto reading = _monitor->LastReading();
+
+    if (!state.IsConnected)
+    {
+      UpdateTip(L"WireBar\nWireView not connected: protection off");
+    }
+    else if (reading)
+    {
+      auto temperature = reading->HighestTemperature();
+      UpdateTip(std::format(L"WireBar\n{:.0f} W · {:.1f} A · {}", reading->TotalPower, reading->HighestPinCurrent(),
+        isnan(temperature) ? L"no temperature" : std::format(L"{:.1f} °C", temperature)));
+    }
+    else
+    {
+      UpdateTip(L"WireBar\nConnected");
+    }
+  }
+
+  void TrayApp::OnMessageReceived(PipeChannel* sender, span<const uint8_t> message)
   {
     if (GetMessageType(message) == MessageType::Hello)
     {
       auto hello = DeserializeHello(message);
       _logger.log(log_severity::information, "Hello from {} (process {}).", hello.Role, hello.ProcessId);
+
+      //What it missed: the device's state, and the last reading
+      sender->Send(Serialize(_monitor->State()));
+      if (auto reading = _monitor->LastReading()) sender->Send(Serialize(ReadingMessage{ .Sequence = _sequence, .Sensors = *reading }));
     }
   }
 }

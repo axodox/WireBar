@@ -38,6 +38,11 @@ Transaction pattern:
    * `Thermal Grizzly WireView II` (non-Pro WireView II, and the Phanteks edition)
 
    A generic probe can read up to 64 bytes for 100 ms and compare the `Thermal Grizzly WireView` prefix.
+
+   The device answers an RTS **edge**. Opening the port does not lower the lines, as setting their control in the DCB
+   does not change them, so RTS may still be high from the last transaction. Lower DTR and RTS explicitly after setting
+   the DCB (`EscapeCommFunction` `CLRDTR`/`CLRRTS`, as .NET's `SerialPort` does), then raise RTS. Without that the
+   welcome read stays empty.
 2. **Vendor data**: command `0x01`, 3-byte reply `{ u8 VendorId, u8 ProductId, u8 FwVersion }`.
    `VendorId` is always `239` (`0xEF`). `ProductId` selects the model:
 

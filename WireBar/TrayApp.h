@@ -1,9 +1,11 @@
 #pragma once
+#include "Device/DeviceMonitor.h"
 #include "Ipc/PipeServer.h"
 
 namespace WireBar
 {
-  //The notification area icon and its hidden window, which owns the pipe server and (for now) a stand-in data source
+  //The notification area icon and its hidden window, which owns the device monitor and the pipe server, and passes the
+  //device's state and readings on to the widget and the settings
   class TrayApp
   {
   public:
@@ -26,8 +28,9 @@ namespace WireBar
   private:
     inline static const Axodox::Infrastructure::logger _logger{ "TrayApp" };
     static constexpr UINT _iconMessage = WM_APP + 1;
-    static constexpr UINT_PTR _readingTimer = 1;
-    static constexpr UINT_PTR _snapshotTimer = 2;
+    static constexpr UINT _deviceStateMessage = WM_APP + 4;
+    static constexpr UINT _readingMessage = WM_APP + 5;
+    static constexpr UINT_PTR _snapshotTimer = 1;
 
     //Leaves time to open Game Bar, which hides the tray while it is open
     static constexpr UINT _snapshotDelay = 10000;
@@ -43,10 +46,13 @@ namespace WireBar
 
     HWND _window = nullptr;
     UINT _taskbarCreatedMessage = 0;
+    std::unique_ptr<Device::DeviceMonitor> _monitor;
     std::unique_ptr<Ipc::PipeServer> _server;
+    Axodox::Infrastructure::event_subscription _stateChangedSubscription;
+    Axodox::Infrastructure::event_subscription _readingReceivedSubscription;
     Axodox::Infrastructure::event_subscription _clientConnectedSubscription;
     Axodox::Infrastructure::event_subscription _messageReceivedSubscription;
-    uint32_t _sequence = 0;
+    std::atomic<uint32_t> _sequence = 0;
 
     static LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM wParam, LPARAM lParam);
     LRESULT HandleMessage(UINT message, WPARAM wParam, LPARAM lParam);
@@ -58,7 +64,9 @@ namespace WireBar
 
     void OpenSettings();
     void RequestSnapshots();
-    void SendReading();
+    void OnDeviceStateChanged();
+    void OnReadingReceived();
+    void UpdateTip();
     void OnMessageReceived(Ipc::PipeChannel* sender, std::span<const uint8_t> message);
   };
 }

@@ -9,7 +9,7 @@ using namespace WireBar::Ipc;
 namespace WireBar
 {
   LiveLink::LiveLink() :
-    ConnectionChanged(_events),
+    StateChanged(_events),
     ReadingReceived(_events),
     SnapshotRequested(_events)
   { }
@@ -27,41 +27,59 @@ namespace WireBar
     _client->Open();
   }
 
-  bool LiveLink::IsConnected() const
+  LiveState LiveLink::State() const
   {
     lock_guard lock(_mutex);
-    return _client && _client->IsConnected();
-  }
-
-  optional<ReadingMessage> LiveLink::LastReading() const
-  {
-    lock_guard lock(_mutex);
-    return _lastReading;
+    return _state;
   }
 
   void LiveLink::OnConnected(PipeClient* sender)
   {
+    {
+      lock_guard lock(_mutex);
+      _state.IsLinked = true;
+    }
+
     sender->Send(Serialize(HelloMessage{ .ProcessId = GetCurrentProcessId(), .Role = _role }));
-    _events.raise(ConnectionChanged, this, true);
+    _events.raise(StateChanged, this);
   }
 
   void LiveLink::OnDisconnected(PipeClient* /*sender*/)
   {
-    _events.raise(ConnectionChanged, this, false);
+    //Without the tray app, nothing is known of the device
+    {
+      lock_guard lock(_mutex);
+      _state.IsLinked = false;
+      _state.Device.IsConnected = false;
+      _state.Reading.reset();
+    }
+
+    _events.raise(StateChanged, this);
   }
 
   void LiveLink::OnMessageReceived(PipeClient* /*sender*/, span<const uint8_t> message)
   {
     switch (GetMessageType(message))
     {
+    case MessageType::DeviceState:
+    {
+      auto device = DeserializeDeviceState(message);
+      {
+        lock_guard lock(_mutex);
+        _state.Device = device;
+        if (!device.IsConnected) _state.Reading.reset();
+      }
+      _events.raise(StateChanged, this);
+      break;
+    }
     case MessageType::Reading:
     {
       auto reading = DeserializeReading(message);
       {
         lock_guard lock(_mutex);
-        _lastReading = reading;
+        _state.Reading = reading;
       }
-      _events.raise(ReadingReceived, this, reading);
+      _events.raise(ReadingReceived, this);
       break;
     }
     case MessageType::SnapshotRequest:
