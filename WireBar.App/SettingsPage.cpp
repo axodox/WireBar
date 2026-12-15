@@ -22,6 +22,19 @@ namespace winrt::WireBar::implementation
     HostText().Text(isInGameBar ? L"Opened in Game Bar" : L"Opened as a window");
     _logger.log(log_severity::information, "Settings shown {}.", isInGameBar ? "in Game Bar" : "as a window");
 
+#ifdef _DEBUG
+    if (!isInGameBar)
+    {
+      auto widgetPage = xaml_typename<WireBar::WidgetPage>();
+      PreviewFullNormal().Navigate(widgetPage, box_value(L"preview:full:normal"));
+      PreviewFullAlarm().Navigate(widgetPage, box_value(L"preview:full:alarm"));
+      PreviewFullDisconnected().Navigate(widgetPage, box_value(L"preview:full:disconnected"));
+      PreviewPinnedNormal().Navigate(widgetPage, box_value(L"preview:pinned:normal"));
+      PreviewPinnedAlarm().Navigate(widgetPage, box_value(L"preview:pinned:alarm"));
+      PreviewPanel().Visibility(Windows::UI::Xaml::Visibility::Visible);
+    }
+#endif
+
     _liveBinding = make_unique<::WireBar::LiveBinding>(
       Dispatcher(),
       [weak = get_weak()](::WireBar::LiveState const& state) {

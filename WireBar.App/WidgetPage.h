@@ -1,9 +1,13 @@
 #pragma once
 #include "WidgetPage.g.h"
 #include "LiveBinding.h"
+#include "WidgetModel.h"
 
 namespace winrt::WireBar::implementation
 {
+  //The Game Bar widget: the full view while Game Bar is open, the compact strip when pinned over a game. Navigated to
+  //with the XboxGameBarWidget; in Debug builds also with "preview:<full|pinned>:<normal|alarm|disconnected>", to show a
+  //sample state outside Game Bar.
   struct WidgetPage : WidgetPageT<WidgetPage>
   {
     WidgetPage() = default;
@@ -14,8 +18,33 @@ namespace winrt::WireBar::implementation
   private:
     inline static const Axodox::Infrastructure::logger _logger{ "WidgetPage" };
 
+    struct MetricView
+    {
+      Windows::UI::Xaml::Controls::TextBlock Label{ nullptr };
+      Windows::UI::Xaml::Documents::Run Value{ nullptr };
+      Windows::UI::Xaml::Documents::Run Unit{ nullptr };
+      Windows::UI::Xaml::Controls::Border Bar{ nullptr };
+      Windows::UI::Xaml::Media::ScaleTransform Scale{ nullptr };
+      Windows::UI::Xaml::Controls::TextBlock Limit{ nullptr };
+      Windows::UI::Xaml::Documents::Run CompactValue{ nullptr };
+      Windows::UI::Xaml::Documents::Run CompactUnit{ nullptr };
+    };
+
+    struct BannerView
+    {
+      Windows::UI::Xaml::Controls::Border Panel{ nullptr };
+      Windows::UI::Xaml::Shapes::Path Icon{ nullptr };
+      Windows::UI::Xaml::Controls::TextBlock Title{ nullptr };
+      Windows::UI::Xaml::Controls::TextBlock Lines{ nullptr };
+      bool IsTranslucent = false;
+    };
+
     Microsoft::Gaming::XboxGameBar::XboxGameBarWidget _widget{ nullptr };
     std::unique_ptr<::WireBar::LiveBinding> _liveBinding;
+    std::array<MetricView, 3> _metricViews;
+    std::array<BannerView, 2> _bannerViews;
+    std::optional<::WireBar::BannerIcon> _bannerIcon;
+    bool _isPinnedPreview = false;
 
     Microsoft::Gaming::XboxGameBar::XboxGameBarWidget::SettingsClicked_revoker _settingsClickedRevoker;
     Microsoft::Gaming::XboxGameBar::XboxGameBarWidget::VisibleChanged_revoker _visibleChangedRevoker;
@@ -24,7 +53,15 @@ namespace winrt::WireBar::implementation
     Microsoft::Gaming::XboxGameBar::XboxGameBarWidget::ClickThroughEnabledChanged_revoker _clickThroughEnabledChangedRevoker;
     Microsoft::Gaming::XboxGameBar::XboxGameBarWidget::WindowStateChanged_revoker _windowStateChangedRevoker;
 
+    void FindViews();
+    void SubscribeToWidget();
+    bool TryStartPreview(Windows::Foundation::IInspectable const& parameter);
+
+    void UpdateLayout();
     void Refresh(::WireBar::LiveState const& state);
+    void ApplyMetric(MetricView const& view, ::WireBar::MetricModel const& model, bool hasMetrics);
+    void ApplyBanner(BannerView const& view, std::optional<::WireBar::BannerModel> const& model, bool isIconChanged);
+
     void LogWidgetState(std::string_view reason) const;
     fire_and_forget OnSettingsClicked(Microsoft::Gaming::XboxGameBar::XboxGameBarWidget sender, Windows::Foundation::IInspectable args);
   };

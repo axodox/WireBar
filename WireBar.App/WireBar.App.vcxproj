@@ -82,6 +82,7 @@
     <ClInclude Include="LiveBinding.h" />
     <ClInclude Include="LiveLink.h" />
     <ClInclude Include="LiveText.h" />
+    <ClInclude Include="WidgetModel.h" />
     <ClInclude Include="pch.h" />
     <ClInclude Include="SettingsPage.h">
       <DependentUpon>SettingsPage.xaml</DependentUpon>
@@ -109,6 +110,7 @@
     <ClCompile Include="LiveBinding.cpp" />
     <ClCompile Include="LiveLink.cpp" />
     <ClCompile Include="LiveText.cpp" />
+    <ClCompile Include="WidgetModel.cpp" />
     <ClCompile Include="pch.cpp">
       <PrecompiledHeader>Create</PrecompiledHeader>
     </ClCompile>
