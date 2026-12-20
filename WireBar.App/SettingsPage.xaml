@@ -311,9 +311,13 @@
 
             <Border x:Name="GpuCard" Style="{StaticResource Card}" Visibility="Collapsed">
               <StackPanel Spacing="8">
-                <Grid ColumnSpacing="10">
+                <Grid ColumnSpacing="12">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                  </Grid.ColumnDefinitions>
                   <TextBlock Text="GPU to watch" Style="{StaticResource CardTitle}" />
-                  <ComboBox x:Name="GpuComboBox" Width="230" HorizontalAlignment="Right" SelectionChanged="OnSelectionChanged" />
+                  <ComboBox x:Name="GpuComboBox" Grid.Column="1" HorizontalAlignment="Stretch" SelectionChanged="OnSelectionChanged" />
                 </Grid>
                 <TextBlock Text="Its load starts the protected splash screen and picks the app to close." Style="{StaticResource Note}" />
               </StackPanel>
