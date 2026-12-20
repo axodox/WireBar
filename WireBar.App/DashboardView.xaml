@@ -95,7 +95,7 @@
                 </Grid.ColumnDefinitions>
                 <TextBlock Grid.Column="1" Text="Voltage" HorizontalAlignment="Right" Style="{StaticResource Faint}" />
                 <TextBlock Grid.Column="2" Text="Current" HorizontalAlignment="Right" Style="{StaticResource Faint}" />
-                <TextBlock x:Name="WireLimitText" Grid.Column="3" Style="{StaticResource Faint}" />
+                <TextBlock x:Name="WireLimitText" Grid.Column="3" HorizontalAlignment="Right" Style="{StaticResource Faint}" />
               </Grid>
             </StackPanel>
           </Border>
@@ -165,7 +165,7 @@
                   <ColumnDefinition Width="64" />
                   <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
-                <TextBlock x:Name="TemperatureLimitText" Grid.Column="2" Style="{StaticResource Faint}" />
+                <TextBlock x:Name="TemperatureLimitText" Grid.Column="2" HorizontalAlignment="Right" Style="{StaticResource Faint}" />
               </Grid>
             </StackPanel>
           </Border>

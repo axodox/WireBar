@@ -18,7 +18,17 @@ namespace WireBar::Ipc
     LimitsRequest,
     AlertState,
     AlertCommand,
-    Notice
+    Notice,
+    TermsCommand
+  };
+
+  //Sent by a client about the terms: to have the tray app show them, or for the terms window's buttons
+  enum class TermsCommand : uint8_t
+  {
+    None,
+    Show,
+    Accept,
+    Quit //only before they are accepted
   };
 
   //Sent by a client once it is connected; the tray app answers with the device's state and its last reading
@@ -63,6 +73,7 @@ namespace WireBar::Ipc
   std::vector<uint8_t> Serialize(const AlertStateMessage& message);
   std::vector<uint8_t> Serialize(AlertCommandMessage message);
   std::vector<uint8_t> Serialize(const NoticeMessage& message);
+  std::vector<uint8_t> Serialize(TermsCommand message);
   std::vector<uint8_t> SerializeLimitsRequest(); //by a client, to have the device's limits read again
 
   HelloMessage DeserializeHello(std::span<const uint8_t> message);
@@ -72,6 +83,7 @@ namespace WireBar::Ipc
   AlertStateMessage DeserializeAlertState(std::span<const uint8_t> message);
   AlertCommandMessage DeserializeAlertCommand(std::span<const uint8_t> message);
   NoticeMessage DeserializeNotice(std::span<const uint8_t> message);
+  TermsCommand DeserializeTermsCommand(std::span<const uint8_t> message);
 
   //Values out of range are corrected, see UserSettings::Validate
   SettingsMessage DeserializeSettings(std::span<const uint8_t> message);

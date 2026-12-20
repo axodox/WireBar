@@ -80,6 +80,15 @@
       <DependentUpon>App.xaml</DependentUpon>
     </ClInclude>
     <ClInclude Include="DashboardModel.h" />
+    <ClInclude Include="TermsDialog.h">
+      <DependentUpon>TermsDialog.xaml</DependentUpon>
+    </ClInclude>
+    <ClInclude Include="IntroDialog.h">
+      <DependentUpon>IntroDialog.xaml</DependentUpon>
+    </ClInclude>
+    <ClInclude Include="ShutdownDialog.h">
+      <DependentUpon>ShutdownDialog.xaml</DependentUpon>
+    </ClInclude>
     <ClInclude Include="DashboardView.h">
       <DependentUpon>DashboardView.xaml</DependentUpon>
     </ClInclude>
@@ -100,6 +109,15 @@
     <ApplicationDefinition Include="App.xaml">
       <SubType>Designer</SubType>
     </ApplicationDefinition>
+    <Page Include="ShutdownDialog.xaml">
+      <SubType>Designer</SubType>
+    </Page>
+    <Page Include="IntroDialog.xaml">
+      <SubType>Designer</SubType>
+    </Page>
+    <Page Include="TermsDialog.xaml">
+      <SubType>Designer</SubType>
+    </Page>
     <Page Include="DashboardView.xaml">
       <SubType>Designer</SubType>
     </Page>
@@ -115,6 +133,15 @@
       <DependentUpon>App.xaml</DependentUpon>
     </ClCompile>
     <ClCompile Include="DashboardModel.cpp" />
+    <ClCompile Include="TermsDialog.cpp">
+      <DependentUpon>TermsDialog.xaml</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="IntroDialog.cpp">
+      <DependentUpon>IntroDialog.xaml</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="ShutdownDialog.cpp">
+      <DependentUpon>ShutdownDialog.xaml</DependentUpon>
+    </ClCompile>
     <ClCompile Include="DashboardView.cpp">
       <DependentUpon>DashboardView.xaml</DependentUpon>
     </ClCompile>
@@ -157,6 +184,10 @@
     <Image Include="Assets\Square44x44Logo.targetsize-48.png" />
     <Image Include="Assets\Square44x44Logo.targetsize-48_altform-unplated.png" />
     <Image Include="Assets\StoreLogo.png" />
+    <Image Include="Assets\Intro\Actions.png" />
+    <Image Include="Assets\Intro\Feedback.png" />
+    <Image Include="Assets\Intro\GameBar.png" />
+    <Image Include="Assets\Intro\Tray.png" />
     <Image Include="GameBar\Icon.png" />
   </ItemGroup>
   <!-- The tray app, packaged next to the UWP app (Package.appxmanifest: the Tray application) -->

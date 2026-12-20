@@ -48,7 +48,7 @@ namespace WireBar
 
   struct DashboardModel
   {
-    //"Protected · WireView Pro II · fw 5 · COM8", "Protection off · WireView not connected", or the alert's title
+    //"Connected · WireView Pro II · fw 5 · COM8", "Monitoring off · WireView not connected", or the alert's title
     std::wstring Status;
     AlertLevel StatusLevel = AlertLevel::Normal;
     bool IsProtected = false;

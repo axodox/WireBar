@@ -48,6 +48,11 @@ namespace WireBar
     if (auto client = Client()) client->Send(Serialize(command));
   }
 
+  void LiveLink::SendTermsCommand(TermsCommand command)
+  {
+    if (auto client = Client()) client->Send(Serialize(command));
+  }
+
   PipeClient* LiveLink::Client() const
   {
     //Set once and kept for the process's life; sent to without the lock, which the client's events take

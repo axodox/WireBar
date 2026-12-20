@@ -97,6 +97,19 @@
         </StackPanel>
       </Grid>
 
+      <!-- Until the terms are accepted, instead of everything else -->
+      <Grid x:Name="TermsPanel" Grid.RowSpan="2" RowSpacing="10" Visibility="Collapsed">
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <TextBlock Text="WireBar is not monitoring yet" FontSize="15" FontWeight="SemiBold" />
+        <TextBlock Grid.Row="1" Text="Accept its terms to start reading the WireView and acting on its limits." FontSize="12" LineHeight="17" Foreground="#A3A3A3" TextWrapping="Wrap" />
+        <Button Grid.Row="2" Margin="0,4,0,0" Content="Show the terms" Style="{StaticResource AccentButtonStyle}" Height="30" Padding="14,0" FontSize="12" FontWeight="SemiBold"
+                VerticalAlignment="Bottom" Click="OnShowTermsClicked" />
+      </Grid>
+
       <!-- At the bottom, should the widget be taller than its content -->
       <!-- The footer or the alert, never both; no Spacing, which counts collapsed children too and left a gap under
            the footer -->

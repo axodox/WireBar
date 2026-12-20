@@ -39,7 +39,7 @@ namespace winrt::WireBar::implementation
     {
       if (auto page = shown.Content().try_as<WireBar::SettingsPage>())
       {
-        get_self<SettingsPage>(page)->ShowView(SettingsPage::ParseView(e.Arguments()));
+        get_self<SettingsPage>(page)->Open(e.Arguments());
       }
     }
     else

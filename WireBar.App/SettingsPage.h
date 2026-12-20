@@ -1,5 +1,8 @@
 #pragma once
 #include "SettingsPage.g.h"
+#include "TermsDialog.h"
+#include "IntroDialog.h"
+#include "ShutdownDialog.h"
 #include "LiveBinding.h"
 #include "Gpu/GpuList.h"
 
@@ -21,6 +24,9 @@ namespace winrt::WireBar::implementation
     //"dashboard" or "settings", as the tray app opens the window; anything else is the dashboard
     static WindowView ParseView(std::wstring_view argument);
 
+    //As the tray app opens the window: "dashboard", "settings", or "terms", over the dashboard
+    void Open(std::wstring_view argument);
+
     void ShowView(WindowView view);
 
     void OnNavigatedTo(Windows::UI::Xaml::Navigation::NavigationEventArgs const& e);
@@ -34,6 +40,11 @@ namespace winrt::WireBar::implementation
     void OnSelectionChanged(Windows::Foundation::IInspectable const& sender, Windows::UI::Xaml::Controls::SelectionChangedEventArgs const& e);
     void OnTimelineSizeChanged(Windows::Foundation::IInspectable const& sender, Windows::UI::Xaml::SizeChangedEventArgs const& e);
     void OnViewClicked(Windows::Foundation::IInspectable const& sender, Windows::UI::Xaml::RoutedEventArgs const& e);
+    void OnTermsClicked(Windows::Foundation::IInspectable const& sender, Windows::UI::Xaml::RoutedEventArgs const& e);
+    void OnIntroClicked(Windows::Foundation::IInspectable const& sender, Windows::UI::Xaml::RoutedEventArgs const& e);
+    fire_and_forget OnShutDownClicked(Windows::Foundation::IInspectable const& sender, Windows::UI::Xaml::RoutedEventArgs const& e);
+    fire_and_forget OnReportIssueClicked(Windows::Foundation::IInspectable const& sender, Windows::UI::Xaml::RoutedEventArgs const& e);
+    fire_and_forget OnOpenLogFolderClicked(Windows::UI::Xaml::Documents::Hyperlink const& sender, Windows::UI::Xaml::Documents::HyperlinkClickEventArgs const& e);
 
   private:
     inline static const Axodox::Infrastructure::logger _logger{ "SettingsPage" };
@@ -63,6 +74,16 @@ namespace winrt::WireBar::implementation
     Windows::UI::Xaml::Window::SizeChanged_revoker _windowSizeChangedRevoker;
     bool _isWindow = false;
     WindowView _view = WindowView::Settings;
+    std::optional<WindowView> _shownView;
+    bool _isTermsRequired = false; //not accepted yet: the terms' dialog stays up
+    WireBar::TermsDialog _termsDialog{ nullptr };
+    bool _isTermsShown = false;
+    bool _isTermsReadOnly = false;
+    bool _isQuitting = false; //Quit WireBar pressed, until the tray app is gone
+    WireBar::IntroDialog _introDialog{ nullptr };
+    bool _isIntroShown = false;
+    WireBar::ShutdownDialog _shutdownDialog{ nullptr };
+    bool _isShutdownShown = false;
     bool _isFitting = false;
     bool _isSingleColumn = false;
     std::chrono::steady_clock::time_point _settledAt;
@@ -77,6 +98,14 @@ namespace winrt::WireBar::implementation
     bool _isApplying = false;
 
     void ShowAsWindow();
+    void UpdateView();
+    void UpdateTerms();
+    fire_and_forget ShowTerms(bool isReadOnly);
+    fire_and_forget ShowIntro();
+
+    //Only one ContentDialog can be open at a time
+    bool IsDialogShown() const;
+    fire_and_forget CloseWindow();
     void ShowUnitFocus(Windows::UI::Xaml::UIElement const& element);
     void FitWindow();
     void ShowColumns(bool isSingleColumn);
@@ -91,6 +120,7 @@ namespace winrt::WireBar::implementation
     void Save();
 
     void ShowGpus();
+    void ShowVersion();
     void CreateTimeline();
     void UpdateDependents(::WireBar::Settings::UserSettings const& settings);
     void UpdateTimeline(::WireBar::Settings::UserSettings const& settings);

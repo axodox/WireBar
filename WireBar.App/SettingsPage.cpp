@@ -4,6 +4,7 @@
 #include "SettingsPage.g.cpp"
 #endif
 #include "DashboardView.h"
+#include "TermsDialog.h"
 #include "GridLayout.h"
 #include "LiveText.h"
 
@@ -94,7 +95,7 @@ namespace winrt::WireBar::implementation
     if (!isInGameBar)
     {
       ShowAsWindow();
-      ShowView(ParseView(unbox_value_or<hstring>(e.Parameter(), L"")));
+      Open(unbox_value_or<hstring>(e.Parameter(), L""));
 
       //The window's first focus would otherwise land on the switch as if by keyboard, framing it; the scroll viewer
       //takes it instead, which also lets the keys scroll the page
@@ -120,6 +121,7 @@ namespace winrt::WireBar::implementation
     ShowUnitFocus(SettingsGrid());
     CreateTimeline();
     ShowGpus();
+    ShowVersion();
 
     _liveBinding = make_unique<LiveBinding>(
       Dispatcher(),
@@ -189,20 +191,169 @@ namespace winrt::WireBar::implementation
     return argument == L"settings" ? WindowView::Settings : WindowView::Dashboard;
   }
 
+  void SettingsPage::Open(wstring_view argument)
+  {
+    ShowView(ParseView(argument));
+
+    //Before they are accepted the terms are shown anyway; afterwards, they are read again
+    if (argument == L"terms" && _appliedRevision > 0 && !_isTermsRequired) ShowTerms(true);
+  }
+
   void SettingsPage::ShowView(WindowView view)
   {
     //Only the window has the dashboard
-    if (!_isWindow) return;
+    if (!_isWindow && view == WindowView::Dashboard) return;
 
     _view = view;
-    _logger.log(log_severity::information, "Showing the {}.", view == WindowView::Dashboard ? "dashboard" : "settings");
+    UpdateView();
+  }
 
-    auto isDashboard = view == WindowView::Dashboard;
-    Dashboard().Visibility(isDashboard ? Visibility::Visible : Visibility::Collapsed);
-    SettingsHost().Visibility(isDashboard ? Visibility::Collapsed : Visibility::Visible);
-    UnlinkedBanner().Visibility(!isDashboard && !_state.IsLinked ? Visibility::Visible : Visibility::Collapsed);
-    DashboardButton().IsChecked(isDashboard);
-    SettingsButton().IsChecked(!isDashboard);
+  void SettingsPage::UpdateView()
+  {
+    auto view = _view;
+    if (view != _shownView)
+    {
+      _shownView = view;
+      _logger.log(log_severity::information, "Showing the {}.", view == WindowView::Dashboard ? "dashboard" : "settings");
+    }
+
+    Dashboard().Visibility(view == WindowView::Dashboard ? Visibility::Visible : Visibility::Collapsed);
+    SettingsHost().Visibility(view == WindowView::Settings ? Visibility::Visible : Visibility::Collapsed);
+
+    UnlinkedBanner().Visibility(view != WindowView::Dashboard && !_state.IsLinked ? Visibility::Visible : Visibility::Collapsed);
+    DashboardButton().IsChecked(view == WindowView::Dashboard);
+    SettingsButton().IsChecked(view == WindowView::Settings);
+    ViewSwitch().Visibility(_isTermsRequired ? Visibility::Collapsed : Visibility::Visible);
+  }
+
+  fire_and_forget SettingsPage::CloseWindow()
+  {
+    co_await Windows::UI::ViewManagement::ApplicationView::GetForCurrentView().TryConsolidateAsync();
+  }
+
+  void SettingsPage::OnTermsClicked(IInspectable const& /*sender*/, RoutedEventArgs const& /*e*/)
+  {
+    ShowTerms(true);
+  }
+
+  void SettingsPage::OnIntroClicked(IInspectable const& /*sender*/, RoutedEventArgs const& /*e*/)
+  {
+    ShowIntro();
+  }
+
+  fire_and_forget SettingsPage::OnShutDownClicked(IInspectable const& /*sender*/, RoutedEventArgs const& /*e*/)
+  {
+    //Turning it off needs no confirmation
+    if (!IsChecked(ShutDownCheckBox()))
+    {
+      OnChanged();
+      co_return;
+    }
+
+    //Turning it on is asked each time, and it stays off unless confirmed
+    ShutDownCheckBox().IsChecked(false);
+    if (IsDialogShown()) co_return;
+
+    auto strong = get_strong();
+    _isShutdownShown = true;
+    auto result = ContentDialogResult::None;
+    try
+    {
+      if (!_shutdownDialog) _shutdownDialog = WireBar::ShutdownDialog();
+      result = co_await _shutdownDialog.ShowAsync();
+    }
+    catch (...)
+    {
+      _logger.log(log_severity::error, L"Asking to turn on the shutdown failed: {}.", to_message().c_str());
+    }
+
+    _isShutdownShown = false;
+
+    if (result == ContentDialogResult::Primary)
+    {
+      _logger.log(log_severity::information, "Automatic shutdown confirmed.");
+      ShutDownCheckBox().IsChecked(true);
+      OnChanged();
+    }
+    else
+    {
+      _logger.log(log_severity::information, "Automatic shutdown kept off.");
+    }
+  }
+
+  bool SettingsPage::IsDialogShown() const
+  {
+    return _isTermsShown || _isIntroShown || _isShutdownShown;
+  }
+
+  void SettingsPage::UpdateTerms()
+  {
+    if (!_state.IsLinked) _isQuitting = false;
+
+    //Until they are accepted, the terms stay up while the tray app is there to take the answer
+    if (_isTermsRequired && _state.IsLinked && !_isTermsShown && !_isQuitting) ShowTerms(false);
+    if (!_isTermsShown || !_termsDialog) return;
+
+    auto dialog = get_self<TermsDialog>(_termsDialog);
+    dialog->SetLinked(_state.IsLinked);
+
+    //Accepted: the tray app saved it and sent the settings back
+    if (!_isTermsRequired && !_isTermsReadOnly) dialog->Dismiss();
+  }
+
+  fire_and_forget SettingsPage::ShowTerms(bool isReadOnly)
+  {
+    if (IsDialogShown()) co_return;
+
+    auto strong = get_strong();
+    _isTermsShown = true;
+    _isTermsReadOnly = isReadOnly;
+    _logger.log(log_severity::information, "Showing the terms{}.", isReadOnly ? " to read again" : "");
+
+    auto result = ContentDialogResult::None;
+    try
+    {
+      if (!_termsDialog) _termsDialog = WireBar::TermsDialog();
+      get_self<TermsDialog>(_termsDialog)->Prepare(isReadOnly, _state.IsLinked);
+      result = co_await _termsDialog.ShowAsync();
+    }
+    catch (...)
+    {
+      _logger.log(log_severity::error, L"Showing the terms failed: {}.", to_message().c_str());
+    }
+
+    _isTermsShown = false;
+
+    //Quit WireBar: the tray app exits, and the window closes with it
+    if (result == ContentDialogResult::Secondary)
+    {
+      _isQuitting = true;
+      if (_isWindow) CloseWindow();
+    }
+
+    //Just accepted: the intro follows, once
+    else if (!isReadOnly && !_isTermsRequired && _appliedRevision > 0) ShowIntro();
+  }
+
+  fire_and_forget SettingsPage::ShowIntro()
+  {
+    if (IsDialogShown()) co_return;
+
+    auto strong = get_strong();
+    _isIntroShown = true;
+    _logger.log(log_severity::information, "Showing the intro.");
+
+    try
+    {
+      if (!_introDialog) _introDialog = WireBar::IntroDialog();
+      co_await _introDialog.ShowAsync();
+    }
+    catch (...)
+    {
+      _logger.log(log_severity::error, L"Showing the intro failed: {}.", to_message().c_str());
+    }
+
+    _isIntroShown = false;
   }
 
   void SettingsPage::OnViewClicked(IInspectable const& sender, RoutedEventArgs const& /*e*/)
@@ -311,6 +462,27 @@ namespace winrt::WireBar::implementation
     _liveBinding.reset();
   }
 
+  fire_and_forget SettingsPage::OnReportIssueClicked(IInspectable const& /*sender*/, RoutedEventArgs const& /*e*/)
+  {
+    //In the browser; nothing is sent from here
+    auto uri = Uri(L"https://github.com/axodox/WireBar/issues");
+    if (!co_await Windows::System::Launcher::LaunchUriAsync(uri)) _logger.log(log_severity::warning, "Could not open the issues page.");
+  }
+
+  fire_and_forget SettingsPage::OnOpenLogFolderClicked(Windows::UI::Xaml::Documents::Hyperlink const& /*sender*/, Windows::UI::Xaml::Documents::HyperlinkClickEventArgs const& /*e*/)
+  {
+    //The tray app writes there, in the package's local folder; created here too, so it opens before the first file
+    try
+    {
+      auto folder = co_await Windows::Storage::ApplicationData::Current().LocalFolder().CreateFolderAsync(MeasurementLogFolder, Windows::Storage::CreationCollisionOption::OpenIfExists);
+      if (!co_await Windows::System::Launcher::LaunchFolderAsync(folder)) _logger.log(log_severity::warning, "Could not open the measurement log's folder.");
+    }
+    catch (...)
+    {
+      _logger.log(log_severity::error, L"Opening the measurement log's folder failed: {}.", to_message().c_str());
+    }
+  }
+
   void SettingsPage::OnRereadClicked(IInspectable const& /*sender*/, RoutedEventArgs const& /*e*/)
   {
     dependencies.resolve<LiveLink>()->RequestLimits();
@@ -358,7 +530,10 @@ namespace winrt::WireBar::implementation
     //Nothing can be saved without the tray app, nor shown before it sent the settings
     auto canEdit = state.IsLinked && state.SettingsRevision > 0;
     SettingsHost().IsEnabled(canEdit);
-    UnlinkedBanner().Visibility(state.IsLinked || _view == WindowView::Dashboard ? Visibility::Collapsed : Visibility::Visible);
+
+    _isTermsRequired = state.SettingsRevision > 0 && !HasAcceptedTerms(state.Settings);
+    UpdateView();
+    UpdateTerms();
 
     //The dashboard keeps the power of the last minute, so it follows the readings while the settings are shown too
     if (_isWindow) get_self<DashboardView>(Dashboard())->Refresh(state);
@@ -454,6 +629,8 @@ namespace winrt::WireBar::implementation
     ShutDownCheckBox().IsChecked(*settings.ShutDown);
     ShowOptionalNumber(ShutdownDelayBox(), *settings.ShutdownDelay, GetDefaultShutdownDelay(limits));
 
+    LogMeasurementsCheckBox().IsChecked(*settings.LogMeasurements);
+
     UpdateDependents(settings);
     UpdateTimeline(settings);
     _isApplying = false;
@@ -501,6 +678,8 @@ namespace winrt::WireBar::implementation
     *settings.ShutDown = IsChecked(ShutDownCheckBox());
     *settings.ShutdownDelay = ReadOptionalNumber(ShutdownDelayBox());
 
+    *settings.LogMeasurements = IsChecked(LogMeasurementsCheckBox());
+
     return settings;
   }
 
@@ -538,6 +717,12 @@ namespace winrt::WireBar::implementation
     _gpus = Gpu::GetDedicatedGpus();
     for (auto& gpu : _gpus) GpuComboBox().Items().Append(box_value(gpu.Name));
     GpuCard().Visibility(_gpus.size() > 1 ? Visibility::Visible : Visibility::Collapsed);
+  }
+
+  void SettingsPage::ShowVersion()
+  {
+    auto version = Windows::ApplicationModel::Package::Current().Id().Version();
+    VersionText().Text(std::format(L"WireBar {}.{}.{} · open source", version.Major, version.Minor, version.Build));
   }
 
   void SettingsPage::UpdateDependents(UserSettings const& settings)

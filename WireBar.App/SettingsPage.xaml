@@ -194,14 +194,52 @@
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
 
-          <!-- Device limits, pinned overlay -->
+          <!-- About, device limits, pinned overlay -->
           <Grid RowSpacing="12">
             <Grid.RowDefinitions>
+              <RowDefinition Height="Auto" />
               <RowDefinition Height="Auto" />
               <RowDefinition Height="*" />
             </Grid.RowDefinitions>
 
+            <!-- Where to report a problem, the version and the license -->
             <Border Style="{StaticResource Card}">
+              <StackPanel Spacing="10">
+                <Grid ColumnSpacing="12">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <StackPanel Spacing="2" VerticalAlignment="Center">
+                    <TextBlock Text="Found a problem?" Style="{StaticResource CardTitle}" />
+                    <TextBlock Text="Tell us on GitHub, with your steps and logs." Style="{StaticResource Note}" />
+                  </StackPanel>
+                  <Button x:Name="ReportIssueButton" Grid.Column="1" Height="30" Padding="12,0" FontWeight="SemiBold" VerticalAlignment="Center"
+                          ToolTipService.ToolTip="github.com/axodox/WireBar/issues" Click="OnReportIssueClicked">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                      <TextBlock Text="Report an issue" />
+                      <Path Width="12" Height="12" VerticalAlignment="Center" Stroke="#D4D4D4" StrokeThickness="1.4" Data="M4.5,2 L10,2 L10,7.5 M10,2 L2.5,9.5" />
+                    </StackPanel>
+                  </Button>
+                </Grid>
+                <Border Height="1" Background="#34343A" />
+                <Grid ColumnSpacing="12">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <TextBlock x:Name="VersionText" Text="WireBar · open source" Style="{StaticResource Note}" VerticalAlignment="Center" />
+                  <HyperlinkButton Grid.Column="1" Content="Intro" Padding="0" FontSize="12" MinHeight="0" Click="OnIntroClicked" />
+                  <HyperlinkButton Grid.Column="2" Content="Terms" Padding="0" FontSize="12" MinHeight="0" Click="OnTermsClicked" />
+                  <HyperlinkButton Grid.Column="3" Content="MIT license" Padding="0" FontSize="12" MinHeight="0"
+                                   NavigateUri="https://github.com/axodox/WireBar/blob/master/LICENSE" />
+                </Grid>
+              </StackPanel>
+            </Border>
+
+            <Border Grid.Row="1" Style="{StaticResource Card}">
               <StackPanel Spacing="8">
                 <Grid>
                   <TextBlock Text="Device limits" Style="{StaticResource CardTitle}" />
@@ -240,7 +278,7 @@
               </StackPanel>
             </Border>
 
-            <Border Grid.Row="1" Style="{StaticResource Card}">
+            <Border Grid.Row="2" Style="{StaticResource Card}">
               <StackPanel Spacing="8">
                 <TextBlock Text="Pinned overlay" Style="{StaticResource CardTitle}" />
                 <Grid>
@@ -250,8 +288,8 @@
                     <ToggleButton x:Name="OverlayAmbientButton" Content="Ambient" Style="{StaticResource Segment}" CornerRadius="0,4,4,0" Click="OnOverlayModeClicked" />
                   </StackPanel>
                 </Grid>
-                <TextBlock Text="Ambient: hidden until a warning, an alarm or protection off, and stays up until it clears." Style="{StaticResource Note}" />
-                <CheckBox x:Name="ShowNoticeCheckBox" Content="Show protected splash screen" Click="OnSettingClicked" />
+                <TextBlock Text="Ambient: hidden until a warning, an alarm or monitoring off, and stays up until it clears." Style="{StaticResource Note}" />
+                <CheckBox x:Name="ShowNoticeCheckBox" Content="Show &quot;Monitoring&quot; when a game starts" Click="OnSettingClicked" />
                 <Grid x:Name="NoticePanel" Margin="28,0,0,0" RowSpacing="4" ColumnSpacing="8">
                   <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
@@ -290,7 +328,7 @@
                     <ColumnDefinition Width="140" />
                     <ColumnDefinition Width="36" />
                   </Grid.ColumnDefinitions>
-                  <TextBlock Text="Background" Style="{StaticResource Label}" />
+                  <TextBlock Text="Opacity" Style="{StaticResource Label}" />
                   <Slider x:Name="OverlayOpacitySlider" Grid.Column="1" Minimum="0" Maximum="100" StepFrequency="5" VerticalAlignment="Center" ValueChanged="OnOpacityChanged" />
                   <TextBlock x:Name="OverlayOpacityText" Grid.Column="2" HorizontalAlignment="Right" Style="{StaticResource DimLabel}" />
                 </Grid>
@@ -406,9 +444,10 @@
             </Border>
           </Grid>
 
-          <!-- GPU, actions, timeline -->
+          <!-- GPU, actions, timeline, measurement log -->
           <Grid Grid.Column="2" RowSpacing="12">
             <Grid.RowDefinitions>
+              <RowDefinition Height="Auto" />
               <RowDefinition Height="Auto" />
               <RowDefinition Height="Auto" />
               <RowDefinition Height="*" />
@@ -424,7 +463,7 @@
                   <TextBlock Text="GPU to watch" Style="{StaticResource CardTitle}" />
                   <ComboBox x:Name="GpuComboBox" Grid.Column="1" HorizontalAlignment="Stretch" SelectionChanged="OnSelectionChanged" />
                 </Grid>
-                <TextBlock Text="Its load starts the protected splash screen and picks the app to close." Style="{StaticResource Note}" />
+                <TextBlock Text="Its load starts the &quot;Monitoring&quot; splash screen and picks the app to close." Style="{StaticResource Note}" />
               </StackPanel>
             </Border>
 
@@ -463,7 +502,7 @@
                   </ComboBox>
                 </Grid>
                 <Border Style="{StaticResource Separator}" />
-                <CheckBox x:Name="ShutDownCheckBox" Content="Shut down the PC" FontWeight="SemiBold" Click="OnSettingClicked" />
+                <CheckBox x:Name="ShutDownCheckBox" Content="Shut down the PC" FontWeight="SemiBold" Click="OnShutDownClicked" />
                 <Grid x:Name="ShutdownPanel" Margin="28,0,0,0" ColumnSpacing="8">
                   <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
@@ -486,6 +525,18 @@
                   <Border x:Name="TimelineBar" Canvas.Top="7" Height="4" CornerRadius="2" Background="#3A3A3E" />
                 </Canvas>
                 <TextBlock x:Name="TimelineNoteText" Style="{StaticResource Note}" />
+              </StackPanel>
+            </Border>
+
+            <!-- Opt-in: the tray app writes a CSV file a day into the package's local folder (MeasurementLog) -->
+            <Border Grid.Row="3" Style="{StaticResource Card}">
+              <StackPanel Spacing="4">
+                <TextBlock Text="Measurement log" Style="{StaticResource CardTitle}" Margin="0,0,0,4" />
+                <CheckBox x:Name="LogMeasurementsCheckBox" Content="Log measurements to a file" Click="OnSettingClicked" />
+                <TextBlock Margin="28,-2,0,0" Style="{StaticResource Note}">
+                  <Run Text="Off by default. Saves each reading to a CSV file, only on this PC." />
+                  <Hyperlink Click="OnOpenLogFolderClicked">Open folder</Hyperlink>
+                </TextBlock>
               </StackPanel>
             </Border>
           </Grid>

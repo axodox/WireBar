@@ -60,6 +60,7 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClInclude Include="Device\DeviceMonitor.h" />
+    <ClInclude Include="Device\MeasurementLog.h" />
     <ClInclude Include="Device\PortFinder.h" />
     <ClInclude Include="Device\SensorMutex.h" />
     <ClInclude Include="Device\SerialPort.h" />
@@ -82,6 +83,7 @@
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Device\DeviceMonitor.cpp" />
+    <ClCompile Include="Device\MeasurementLog.cpp" />
     <ClCompile Include="Device\PortFinder.cpp" />
     <ClCompile Include="Device\SensorMutex.cpp" />
     <ClCompile Include="Device\SerialPort.cpp" />

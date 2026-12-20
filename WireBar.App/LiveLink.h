@@ -40,6 +40,9 @@ namespace WireBar
     //For the widget's buttons
     void SendAlertCommand(Alerts::AlertCommand command);
 
+    //To show the terms, or for the terms' buttons
+    void SendTermsCommand(Ipc::TermsCommand command);
+
     //All raised on the pipe's threads; StateChanged for the link and the device, ReadingReceived for each reading
     Axodox::Infrastructure::event_publisher<LiveLink*> StateChanged;
     Axodox::Infrastructure::event_publisher<LiveLink*> ReadingReceived;

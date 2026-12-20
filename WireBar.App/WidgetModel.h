@@ -38,9 +38,12 @@ namespace WireBar
 
   struct WidgetModel
   {
+    //The terms are not accepted yet: nothing is read, the full view asks to show them, and pinned it shows nothing
+    bool NeedsTerms = false;
+
     bool HasMetrics = false;
     std::array<MetricModel, 3> Metrics;
-    std::wstring Footer;       //"Protected · WireView Pro II"
+    std::wstring Footer;       //"Connected · WireView Pro II"
     std::wstring FooterDetail; //"12.08 V · 48.0 A"
     std::optional<BannerModel> Banner;
 

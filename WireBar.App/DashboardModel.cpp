@@ -70,7 +70,7 @@ namespace
   wstring MakeStatus(const LiveState& state)
   {
     auto& device = state.Device.Device;
-    return std::format(L"Protected · {} · fw {} · {}",
+    return std::format(L"Connected · {} · fw {} · {}",
       winrt::to_hstring(GetModelName(device.Model)).c_str(), device.FirmwareVersion, winrt::to_hstring(device.Port).c_str());
   }
 }
@@ -89,12 +89,12 @@ namespace WireBar
     //Status
     if (!state.IsLinked)
     {
-      result.Status = L"Protection off · WireBar is not running";
+      result.Status = L"Monitoring off · WireBar is not running";
       result.StatusLevel = AlertLevel::Warning;
     }
     else if (!state.Device.IsConnected)
     {
-      result.Status = L"Protection off · WireView not connected";
+      result.Status = L"Monitoring off · WireView not connected";
       result.StatusLevel = AlertLevel::Warning;
     }
     else if (state.Alert.Level != AlertLevel::Normal)

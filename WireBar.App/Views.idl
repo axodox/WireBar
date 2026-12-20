@@ -13,6 +13,24 @@ namespace WireBar
   }
 
   [default_interface]
+  runtimeclass TermsDialog : Windows.UI.Xaml.Controls.ContentDialog
+  {
+    TermsDialog();
+  }
+
+  [default_interface]
+  runtimeclass IntroDialog : Windows.UI.Xaml.Controls.ContentDialog
+  {
+    IntroDialog();
+  }
+
+  [default_interface]
+  runtimeclass ShutdownDialog : Windows.UI.Xaml.Controls.ContentDialog
+  {
+    ShutdownDialog();
+  }
+
+  [default_interface]
   runtimeclass SettingsPage : Windows.UI.Xaml.Controls.Page
   {
     SettingsPage();

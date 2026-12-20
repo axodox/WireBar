@@ -177,6 +177,23 @@ namespace WireBar::Ipc
     return result;
   }
 
+  vector<uint8_t> Serialize(TermsCommand message)
+  {
+    memory_stream stream;
+    stream.write(MessageType::TermsCommand);
+    stream.write(message);
+    return move(stream).as_vector();
+  }
+
+  TermsCommand DeserializeTermsCommand(span<const uint8_t> message)
+  {
+    auto stream = OpenMessage(message);
+
+    TermsCommand result = TermsCommand::None;
+    stream.read(result);
+    return result;
+  }
+
   AlertCommandMessage DeserializeAlertCommand(span<const uint8_t> message)
   {
     auto stream = OpenMessage(message);

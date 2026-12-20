@@ -50,18 +50,36 @@ namespace WireBar::Settings
 
     //When a device limit is exceeded
     Axodox::Json::json_property<bool> SoundAlarm;
-    Axodox::Json::json_property<bool> CloseApp;
+    Axodox::Json::json_property<bool> CloseApp; //off by default, like ShutDown: closing or killing an app loses its unsaved work
     Axodox::Json::json_property<float> CloseDelay; //s after the limit is exceeded
     Axodox::Json::json_property<float> KillDelay; //s after asking it to close
     Axodox::Json::json_property<AppToClose> CloseTarget;
-    Axodox::Json::json_property<bool> ShutDown;
+    Axodox::Json::json_property<bool> ShutDown; //off by default: a forced shutdown loses unsaved work, so the user opts in
     Axodox::Json::json_property<std::optional<float>> ShutdownDelay; //s after the limit is exceeded; empty follows the device
+
+    //Every reading saved to a CSV file on this PC (MeasurementLog); off by default
+    Axodox::Json::json_property<bool> LogMeasurements;
+
+    //The version of the terms the user accepted, 0 for none; only the tray app changes it, see TermsVersion
+    Axodox::Json::json_property<uint32_t> AcceptedTerms;
 
     UserSettings();
 
     //Brings every value in range, so a hand-edited file or a client cannot set anything unsafe
     void Validate();
   };
+
+  //The terms' version: raise it when their text changes, so everyone is asked to accept them again. Until they are
+  //accepted, WireBar does not read the device nor act on anything.
+  constexpr uint32_t TermsVersion = 1;
+
+  inline bool HasAcceptedTerms(const UserSettings& settings)
+  {
+    return *settings.AcceptedTerms >= TermsVersion;
+  }
+
+  //The measurement log's folder, in the package's local folder
+  constexpr wchar_t MeasurementLogFolder[] = L"Measurements";
 
   //Below this GPU load the "Protected" notice re-arms
   constexpr float RearmGpuLoad = 15.f;

@@ -17,6 +17,7 @@ namespace winrt::WireBar::implementation
     void OnCloseNowClicked(Windows::Foundation::IInspectable const& sender, Windows::UI::Xaml::RoutedEventArgs const& e);
     void OnMuteClicked(Windows::Foundation::IInspectable const& sender, Windows::UI::Xaml::RoutedEventArgs const& e);
     void OnDismissClicked(Windows::Foundation::IInspectable const& sender, Windows::UI::Xaml::RoutedEventArgs const& e);
+    void OnShowTermsClicked(Windows::Foundation::IInspectable const& sender, Windows::UI::Xaml::RoutedEventArgs const& e);
 
   private:
     inline static const Axodox::Infrastructure::logger _logger{ "WidgetPage" };

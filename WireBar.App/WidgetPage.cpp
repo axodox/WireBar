@@ -187,6 +187,7 @@ namespace winrt::WireBar::implementation
       CompactPanel().Background(MakeBrush(Color{ opacity, 0, 0, 0 }));
     }
 
+    TermsPanel().Visibility(model.NeedsTerms ? Visibility::Visible : Visibility::Collapsed);
     MetricsPanel().Visibility(model.HasMetrics ? Visibility::Visible : Visibility::Collapsed);
     CompactPanel().Visibility(model.HasMetrics ? Visibility::Visible : Visibility::Collapsed);
     for (size_t index = 0; index < _metricViews.size(); index++)
@@ -288,6 +289,13 @@ namespace winrt::WireBar::implementation
   void WidgetPage::OnDismissClicked(IInspectable const& /*sender*/, RoutedEventArgs const& /*e*/)
   {
     SendAlertCommand(Alerts::AlertCommand::DismissWarning);
+  }
+
+  void WidgetPage::OnShowTermsClicked(IInspectable const& /*sender*/, RoutedEventArgs const& /*e*/)
+  {
+    //The tray app opens the window with them
+    _logger.log(log_severity::information, "Showing the terms.");
+    dependencies.resolve<LiveLink>()->SendTermsCommand(Ipc::TermsCommand::Show);
   }
 
   void WidgetPage::SendAlertCommand(Alerts::AlertCommand command)

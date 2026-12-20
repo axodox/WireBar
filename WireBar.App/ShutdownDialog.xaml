@@ -1,0 +1,62 @@
+<!-- A subclass misses the implicit WinUI 2 style, which gives it the Windows 11 look: it is set explicitly -->
+<ContentDialog
+  x:Class="WireBar.ShutdownDialog"
+  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+  Style="{StaticResource DefaultContentDialogStyle}"
+  FontSize="13"
+  RequestedTheme="Dark"
+  PrimaryButtonText="Turn on"
+  CloseButtonText="Keep it off"
+  DefaultButton="Close"
+  IsPrimaryButtonEnabled="False"
+  Opened="OnOpened">
+
+  <ContentDialog.Resources>
+    <Style x:Key="Body" TargetType="TextBlock">
+      <Setter Property="FontSize" Value="13" />
+      <Setter Property="LineHeight" Value="19" />
+      <Setter Property="Foreground" Value="#D0D0D0" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style x:Key="Bullet" TargetType="Ellipse">
+      <Setter Property="Width" Value="5" />
+      <Setter Property="Height" Value="5" />
+      <Setter Property="Margin" Value="0,7,0,0" />
+      <Setter Property="VerticalAlignment" Value="Top" />
+      <Setter Property="Fill" Value="#FF8A80" />
+    </Style>
+  </ContentDialog.Resources>
+
+  <ContentDialog.Title>
+    <StackPanel Orientation="Horizontal" Spacing="12">
+      <FontIcon Glyph="&#xE7BA;" FontSize="22" Foreground="#FF8A80" VerticalAlignment="Center" />
+      <TextBlock Text="Shut the PC down automatically?" TextWrapping="Wrap" VerticalAlignment="Center" />
+    </StackPanel>
+  </ContentDialog.Title>
+
+  <!-- Asked each time "Shut down the PC" is ticked; the setting stays off unless this is confirmed. The text is the
+       one on the "Settings · turning on PC shutdown" board of the UI mocks. -->
+  <StackPanel Spacing="14">
+    <TextBlock Style="{StaticResource Body}" Text="If a device limit is still exceeded after the delay, WireBar forces Windows to shut down." />
+    <Grid ColumnSpacing="10" RowSpacing="6">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="*" />
+      </Grid.ColumnDefinitions>
+      <Grid.RowDefinitions>
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
+      </Grid.RowDefinitions>
+      <Ellipse Style="{StaticResource Bullet}" />
+      <TextBlock Grid.Column="1" Style="{StaticResource Body}" FontWeight="SemiBold" Foreground="#F2F2F2" Text="Unsaved work in every open app is lost." />
+      <Ellipse Grid.Row="1" Style="{StaticResource Bullet}" />
+      <TextBlock Grid.Row="1" Grid.Column="1" Style="{StaticResource Body}" Text="It may come too late or not at all, for example if the WireView disconnects or Windows blocks the shutdown." />
+      <Ellipse Grid.Row="2" Style="{StaticResource Bullet}" />
+      <TextBlock Grid.Row="2" Grid.Column="1" Style="{StaticResource Body}" Text="It may also shut down when nothing is wrong, on a false reading." />
+    </Grid>
+    <TextBlock Style="{StaticResource Body}" Text="It does not replace the WireView's own power-off or your hardware makers' guidance." />
+    <CheckBox x:Name="UnderstandCheckBox" Content="I understand that this shutdown is best-effort and may fail" MinWidth="0" Click="OnUnderstandClicked" />
+  </StackPanel>
+</ContentDialog>

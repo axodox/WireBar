@@ -1,0 +1,89 @@
+<!-- A subclass misses the implicit WinUI 2 style, which gives it the Windows 11 look: it is set explicitly -->
+<ContentDialog
+  x:Class="WireBar.IntroDialog"
+  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+  xmlns:muxc="using:Microsoft.UI.Xaml.Controls"
+  Style="{StaticResource DefaultContentDialogStyle}"
+  FontSize="13"
+  RequestedTheme="Dark"
+  PrimaryButtonText="Back"
+  SecondaryButtonText="Next"
+  DefaultButton="Secondary"
+  Opened="OnOpened"
+  PrimaryButtonClick="OnBackClicked"
+  SecondaryButtonClick="OnNextClicked">
+
+  <ContentDialog.Resources>
+    <Style x:Key="Picture" TargetType="Border">
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="BorderBrush" Value="#1AFFFFFF" />
+    </Style>
+    <Style x:Key="Body" TargetType="TextBlock">
+      <Setter Property="FontSize" Value="13" />
+      <Setter Property="LineHeight" Value="19" />
+      <Setter Property="Foreground" Value="#D0D0D0" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+  </ContentDialog.Resources>
+
+  <!-- The page's title, and an X that ends the intro at any page, as Esc does -->
+  <ContentDialog.Title>
+    <!-- As wide as the pages: the title area does not stretch, and the X belongs at the right edge -->
+    <Grid Width="500" ColumnSpacing="12">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+      </Grid.ColumnDefinitions>
+      <TextBlock x:Name="PageTitle" TextWrapping="Wrap" VerticalAlignment="Center" />
+      <Button Grid.Column="1" Width="32" Height="32" Padding="0" Margin="0,-4,-8,0" VerticalAlignment="Top"
+              Background="Transparent" BorderThickness="0" Click="OnCloseClicked"
+              AutomationProperties.Name="Close" ToolTipService.ToolTip="Close">
+        <FontIcon Glyph="&#xE711;" FontSize="12" />
+      </Button>
+    </Grid>
+  </ContentDialog.Title>
+
+  <!-- The pictures are the mocks' schematic drawings (Intro board), more readable at this size than screenshots.
+       The FlipView pages with the mouse wheel, the arrow keys, swipes and its arrows; the PipsPager follows it. -->
+  <StackPanel Width="500" Spacing="12">
+    <FlipView x:Name="Pages" Height="316" Background="Transparent" SelectionChanged="OnPageChanged">
+      <FlipViewItem Tag="Watch it in Game Bar">
+        <StackPanel Spacing="14">
+          <Border Style="{StaticResource Picture}">
+            <Image Source="ms-appx:///Assets/Intro/GameBar.png" Stretch="Uniform" />
+          </Border>
+          <TextBlock Style="{StaticResource Body}" Text="Press Win + G, click the grid button and pick WireBar; its star keeps it on the bar. Pin the widget to keep the readings over your game once Game Bar is closed; in Settings you can make it show only while a game runs or a warning is up." />
+        </StackPanel>
+      </FlipViewItem>
+      <FlipViewItem Tag="It keeps running in the tray">
+        <StackPanel Spacing="14">
+          <Border Style="{StaticResource Picture}">
+            <Image Source="ms-appx:///Assets/Intro/Tray.png" Stretch="Uniform" />
+          </Border>
+          <TextBlock Style="{StaticResource Body}" Text="WireBar reads the WireView from the notification area, also while Game Bar is closed. Its icon may hide behind ^: drag it onto the taskbar to keep it in view. Click it for the dashboard; right-click it for the settings or to exit." />
+        </StackPanel>
+      </FlipViewItem>
+      <FlipViewItem Tag="Choose what happens over a limit">
+        <StackPanel Spacing="14">
+          <Border Style="{StaticResource Picture}">
+            <Image Source="ms-appx:///Assets/Intro/Actions.png" Stretch="Uniform" />
+          </Border>
+          <TextBlock Style="{StaticResource Body}" Text="WireBar warns you with notifications. Sounding the alarm, closing the GPU-heavy app and shutting the PC down stay off until you turn them on in Settings. They are an extra aid at best and can fail." />
+        </StackPanel>
+      </FlipViewItem>
+      <FlipViewItem Tag="Found a problem? Tell us">
+        <StackPanel Spacing="14">
+          <Border Style="{StaticResource Picture}">
+            <Image Source="ms-appx:///Assets/Intro/Feedback.png" Stretch="Uniform" />
+          </Border>
+          <TextBlock Style="{StaticResource Body}" Text="If a reading looks wrong, a warning did not come or something crashed, open an issue on GitHub with your steps and logs. Report an issue at the top of Settings takes you there." />
+        </StackPanel>
+      </FlipViewItem>
+    </FlipView>
+    <muxc:PipsPager x:Name="Pips" NumberOfPages="4" HorizontalAlignment="Center"
+                    PreviousButtonVisibility="Collapsed" NextButtonVisibility="Collapsed"
+                    SelectedIndexChanged="OnPipChanged" />
+  </StackPanel>
+</ContentDialog>

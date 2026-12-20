@@ -158,7 +158,7 @@ namespace WireBar::Alerts
     wstring xml = LR"(<toast scenario="urgent" launch="dashboard">
   <visual>
     <binding template="ToastGeneric">
-      <text>Protection off</text>
+      <text>Monitoring off</text>
       <text>The WireView is not connected. WireBar can't watch the 12V-2x6 cable until it is back.</text>
     </binding>
   </visual>

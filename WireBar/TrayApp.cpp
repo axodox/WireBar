@@ -17,6 +17,43 @@ using namespace WireBar::Ipc;
 using namespace WireBar::Notice;
 using namespace WireBar::Settings;
 
+namespace
+{
+  //The icon in grey, for while WireBar is not monitoring
+  HICON CreateGrayIcon(HICON icon)
+  {
+    ICONINFO info{};
+    if (!GetIconInfo(icon, &info)) return nullptr;
+
+    HICON result = nullptr;
+    BITMAP bitmap{};
+    if (info.hbmColor && GetObjectW(info.hbmColor, sizeof(bitmap), &bitmap) && bitmap.bmBitsPixel == 32)
+    {
+      BITMAPINFO bitmapInfo{};
+      bitmapInfo.bmiHeader = { .biSize = sizeof(BITMAPINFOHEADER), .biWidth = bitmap.bmWidth, .biHeight = -bitmap.bmHeight, .biPlanes = 1, .biBitCount = 32, .biCompression = BI_RGB };
+
+      vector<uint32_t> pixels(size_t(bitmap.bmWidth) * bitmap.bmHeight);
+      auto context = GetDC(nullptr);
+      if (GetDIBits(context, info.hbmColor, 0, bitmap.bmHeight, pixels.data(), &bitmapInfo, DIB_RGB_COLORS))
+      {
+        for (auto& pixel : pixels)
+        {
+          uint32_t red = (pixel >> 16) & 0xFF, green = (pixel >> 8) & 0xFF, blue = pixel & 0xFF;
+          auto gray = (red * 30 + green * 59 + blue * 11) / 100 * 3 / 4;
+          pixel = (pixel & 0xFF000000) | (gray << 16) | (gray << 8) | gray;
+        }
+        SetDIBits(context, info.hbmColor, 0, bitmap.bmHeight, pixels.data(), &bitmapInfo, DIB_RGB_COLORS);
+        result = CreateIconIndirect(&info);
+      }
+      ReleaseDC(nullptr, context);
+    }
+
+    if (info.hbmColor) DeleteObject(info.hbmColor);
+    if (info.hbmMask) DeleteObject(info.hbmMask);
+    return result;
+  }
+}
+
 namespace WireBar
 {
   TrayApp::TrayApp(bool isUserLaunch)
@@ -59,10 +96,33 @@ namespace WireBar
 
     AddIcon();
     UpdateTip();
+
+    //Until the terms are accepted nothing is read nor done, and they are shown at every start, however it started
+    if (HasAcceptedTerms())
+    {
+      StartMonitoring();
+      if (isUserLaunch) OpenWindow(WindowView::Dashboard);
+    }
+    else
+    {
+      _logger.log(log_severity::warning, "The terms are not accepted yet: not monitoring.");
+      OpenWindow(WindowView::Terms);
+    }
+  }
+
+  bool TrayApp::HasAcceptedTerms() const
+  {
+    return Settings::HasAcceptedTerms(_settingsStore.Get());
+  }
+
+  void TrayApp::StartMonitoring()
+  {
+    if (_isMonitoring) return;
+
+    _isMonitoring = true;
     _monitor->Open();
     SetTimer(_window, _protectionOffTimer, _protectionOffDelay, nullptr);
-
-    if (isUserLaunch) OpenWindow(WindowView::Dashboard);
+    UpdateGpuLoadMonitor(_settingsStore.Get());
   }
 
   TrayApp::~TrayApp()
@@ -77,6 +137,9 @@ namespace WireBar
       RemoveIcon();
       DestroyWindow(_window);
     }
+
+    if (_icon) DestroyIcon(_icon);
+    if (_grayIcon) DestroyIcon(_grayIcon);
   }
 
   int TrayApp::Run()
@@ -154,12 +217,15 @@ namespace WireBar
       OnToastCommand(AlertToasts::Command(wParam));
       return 0;
     case SimulateMessage:
-      if (!_isDebug) return 0;
+      if (!_isDebug || !_isMonitoring) return 0;
       if (Simulation(wParam) == Simulation::Splash) ShowNotice();
       else Simulate(Simulation(wParam));
       return 0;
     case _gpuLoadMessage:
       OnGpuLoad(float(wParam) / 10.f);
+      return 0;
+    case _termsCommandMessage:
+      OnTermsCommand(TermsCommand(wParam));
       return 0;
     case WM_TIMER:
       if (wParam == _protectionOffTimer)
@@ -190,12 +256,40 @@ namespace WireBar
     data.uID = 1;
     data.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP | NIF_SHOWTIP;
     data.uCallbackMessage = _iconMessage;
-    data.hIcon = HICON(LoadImageW(GetModuleHandleW(nullptr), MAKEINTRESOURCEW(1), IMAGE_ICON, GetSystemMetrics(SM_CXSMICON), GetSystemMetrics(SM_CYSMICON), 0));
+    data.hIcon = CurrentIcon();
     wcscpy_s(data.szTip, L"WireBar");
     Shell_NotifyIconW(NIM_ADD, &data);
 
     data.uVersion = NOTIFYICON_VERSION_4;
     Shell_NotifyIconW(NIM_SETVERSION, &data);
+  }
+
+  HICON TrayApp::CurrentIcon()
+  {
+    if (!_icon) _icon = HICON(LoadImageW(GetModuleHandleW(nullptr), MAKEINTRESOURCEW(1), IMAGE_ICON, GetSystemMetrics(SM_CXSMICON), GetSystemMetrics(SM_CYSMICON), 0));
+    if (_isMonitoring) return _icon;
+
+    if (!_grayIcon && _icon) _grayIcon = CreateGrayIcon(_icon);
+    return _grayIcon ? _grayIcon : _icon;
+  }
+
+  void TrayApp::UpdateIcon()
+  {
+    NOTIFYICONDATAW data{};
+    data.cbSize = sizeof(data);
+    data.hWnd = _window;
+    data.uID = 1;
+    data.uFlags = NIF_ICON;
+    data.hIcon = CurrentIcon();
+    Shell_NotifyIconW(NIM_MODIFY, &data);
+  }
+
+  void TrayApp::Exit()
+  {
+    _logger.log(log_severity::information, "Exiting.");
+    RemoveIcon();
+    DestroyWindow(_window);
+    _window = nullptr;
   }
 
   void TrayApp::RemoveIcon()
@@ -220,20 +314,29 @@ namespace WireBar
 
   void TrayApp::ShowMenu()
   {
+    //Before the terms are accepted, only they can be shown
+    auto isAccepted = HasAcceptedTerms();
     auto menu = CreatePopupMenu();
-    AppendMenuW(menu, MF_STRING, UINT_PTR(MenuCommand::Dashboard), L"Dashboard");
-    AppendMenuW(menu, MF_STRING, UINT_PTR(MenuCommand::Settings), L"Settings");
-    if (_isDebug)
+    if (!isAccepted)
+    {
+      AppendMenuW(menu, MF_STRING, UINT_PTR(MenuCommand::ShowTerms), L"Show the terms");
+    }
+    else
+    {
+      AppendMenuW(menu, MF_STRING, UINT_PTR(MenuCommand::Dashboard), L"Dashboard");
+      AppendMenuW(menu, MF_STRING, UINT_PTR(MenuCommand::Settings), L"Settings");
+    }
+    if (_isDebug && isAccepted)
     {
       AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
       AppendMenuW(menu, MF_STRING | (_simulation == Simulation::Warning ? MF_CHECKED : 0), UINT_PTR(MenuCommand::SimulateWarning), L"Simulate a power warning");
       AppendMenuW(menu, MF_STRING | (_simulation == Simulation::Alarm ? MF_CHECKED : 0), UINT_PTR(MenuCommand::SimulateAlarm), L"Simulate a wire over its limit (actions only logged)");
       AppendMenuW(menu, MF_STRING | (_simulation == Simulation::None ? MF_GRAYED : 0), UINT_PTR(MenuCommand::StopSimulation), L"Stop simulating");
-      AppendMenuW(menu, MF_STRING, UINT_PTR(MenuCommand::ShowSplash), L"Show the protected splash screen");
+      AppendMenuW(menu, MF_STRING, UINT_PTR(MenuCommand::ShowSplash), L"Show the monitoring splash screen");
     }
     AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
     AppendMenuW(menu, MF_STRING, UINT_PTR(MenuCommand::Exit), L"Exit");
-    SetMenuDefaultItem(menu, UINT(MenuCommand::Dashboard), false);
+    SetMenuDefaultItem(menu, UINT(isAccepted ? MenuCommand::Dashboard : MenuCommand::ShowTerms), false);
 
     POINT cursor;
     GetCursorPos(&cursor);
@@ -263,18 +366,21 @@ namespace WireBar
     case MenuCommand::ShowSplash:
       ShowNotice();
       break;
+    case MenuCommand::ShowTerms:
+      OpenWindow(WindowView::Terms);
+      break;
     case MenuCommand::Exit:
-      RemoveIcon();
-      DestroyWindow(_window);
-      _window = nullptr;
+      Exit();
       break;
     }
   }
 
   void TrayApp::OpenWindow(WindowView view)
   {
-    //The window is the package's Settings application; the argument picks its view, also when it is already open
-    auto argument = view == WindowView::Dashboard ? L"dashboard" : L"settings";
+    //The window is the package's Settings application; the argument picks its view, also when it is already open.
+    //Before the terms are accepted, it shows only them
+    if (!HasAcceptedTerms()) view = WindowView::Terms;
+    auto argument = view == WindowView::Dashboard ? L"dashboard" : view == WindowView::Settings ? L"settings" : L"terms";
     try
     {
       auto manager = create_instance<IApplicationActivationManager>(CLSID_ApplicationActivationManager, CLSCTX_LOCAL_SERVER);
@@ -308,6 +414,7 @@ namespace WireBar
     ++_sequence;
     auto settings = _settingsStore.Get();
     EvaluateAlert(*reading, settings);
+    _measurementLog.Write(*reading, AlertState().Level);
     UpdateTip();
 
     //The clients only show the readings: at the display rate, within half a read of it so jitter skips none, or at
@@ -437,8 +544,46 @@ namespace WireBar
     }
   }
 
+  void TrayApp::OnTermsCommand(TermsCommand command)
+  {
+    switch (command)
+    {
+    case TermsCommand::Show:
+      OpenWindow(WindowView::Terms);
+      break;
+    case TermsCommand::Accept:
+    {
+      if (HasAcceptedTerms()) break;
+
+      //Kept with the terms' version, so a later change to them asks again
+      auto settings = _settingsStore.Get();
+      *settings.AcceptedTerms = Settings::TermsVersion;
+      _settingsStore.Set(settings);
+      _logger.log(log_severity::information, "Terms version {} accepted: monitoring.", Settings::TermsVersion);
+
+      StartMonitoring();
+      UpdateIcon();
+      UpdateTip();
+      OnSettingsChanged();
+      break;
+    }
+    case TermsCommand::Quit:
+      //Only the terms window's Quit, before they are accepted
+      if (!HasAcceptedTerms()) Exit();
+      break;
+    default:
+      break;
+    }
+  }
+
   void TrayApp::UpdateProtectionOff()
   {
+    if (!_isMonitoring)
+    {
+      _toasts.HideProtectionOff();
+      return;
+    }
+
     //Once per disconnect, and not before it had a chance to find the WireView at startup
     auto isConnected = _monitor->State().IsConnected;
     if (isConnected)
@@ -467,9 +612,13 @@ namespace WireBar
     auto state = _monitor->State();
     auto reading = _monitor->LastReading();
 
-    if (!state.IsConnected)
+    if (!_isMonitoring)
     {
-      UpdateTip(L"WireBar\nWireView not connected: protection off");
+      UpdateTip(L"WireBar\nNot monitoring: accept the terms first");
+    }
+    else if (!state.IsConnected)
+    {
+      UpdateTip(L"WireBar\nWireView not connected: monitoring off");
     }
     else if (reading)
     {
@@ -494,13 +643,14 @@ namespace WireBar
   void TrayApp::ApplySettings(const UserSettings& settings)
   {
     _monitor->ReadInterval(milliseconds(*settings.ReadInterval));
+    _measurementLog.Enable(*settings.LogMeasurements);
     UpdateGpuLoadMonitor(settings);
   }
 
   void TrayApp::UpdateGpuLoadMonitor(const UserSettings& settings)
   {
     //The load is only watched for the splash screen, which only ambient mode shows
-    auto isNeeded = *settings.Overlay == OverlayMode::Ambient && *settings.ShowProtectedNotice;
+    auto isNeeded = _isMonitoring && *settings.Overlay == OverlayMode::Ambient && *settings.ShowProtectedNotice;
     auto gpu = isNeeded ? Gpu::FindGpu(*settings.GpuVendorId, *settings.GpuDeviceId) : nullopt;
     if (!gpu)
     {
@@ -569,13 +719,20 @@ namespace WireBar
       PostMessageW(_window, _alertCommandMessage, WPARAM(DeserializeAlertCommand(message)), 0);
       break;
     case MessageType::Settings:
-      //Saved here, applied and shared on the window's thread
-      _settingsStore.Set(DeserializeSettings(message));
+    {
+      //Saved here, applied and shared on the window's thread; the terms are accepted only by their own command
+      auto settings = DeserializeSettings(message);
+      *settings.AcceptedTerms = *_settingsStore.Get().AcceptedTerms;
+      _settingsStore.Set(settings);
       PostMessageW(_window, _settingsMessage, 0, 0);
       break;
+    }
     case MessageType::LimitsRequest:
       _logger.log(log_severity::information, "Limits requested.");
       _monitor->RequestLimits();
+      break;
+    case MessageType::TermsCommand:
+      PostMessageW(_window, _termsCommandMessage, WPARAM(DeserializeTermsCommand(message)), 0);
       break;
     default:
       break;

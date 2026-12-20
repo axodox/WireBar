@@ -4,6 +4,8 @@
 #include "Alerts/AlertToasts.h"
 #include "Alerts/ToastActivator.h"
 #include "Device/DeviceMonitor.h"
+#include "Device/MeasurementLog.h"
+#include "Ipc/Messages.h"
 #include "Ipc/PipeServer.h"
 #include "Notice/GpuLoadMonitor.h"
 #include "Notice/ProtectedNotice.h"
@@ -52,6 +54,7 @@ namespace WireBar
     static constexpr UINT _alertCommandMessage = WM_APP + 8;
     static constexpr UINT _toastMessage = WM_APP + 9;
     static constexpr UINT _gpuLoadMessage = WM_APP + 10; //wParam: the load in tenths of %
+    static constexpr UINT _termsCommandMessage = WM_APP + 11; //wParam: the Ipc::TermsCommand
     static constexpr UINT_PTR _protectionOffTimer = 1;
     static constexpr UINT_PTR _noticeTimer = 2;
 
@@ -62,7 +65,8 @@ namespace WireBar
     enum class WindowView : uint8_t
     {
       Dashboard,
-      Settings
+      Settings,
+      Terms
     };
 
     enum class MenuCommand : UINT
@@ -74,10 +78,14 @@ namespace WireBar
       SimulateAlarm,
       StopSimulation,
       ShowSplash,
+      ShowTerms,
       Exit
     };
 
     HWND _window = nullptr;
+    HICON _icon = nullptr;
+    HICON _grayIcon = nullptr; //until the terms are accepted
+    bool _isMonitoring = false; //the device is read only once the terms are accepted
     Settings::SettingsStore _settingsStore;
     UINT _taskbarCreatedMessage = 0;
     std::unique_ptr<Device::DeviceMonitor> _monitor;
@@ -98,6 +106,7 @@ namespace WireBar
     Alerts::AlertToasts _toasts;
     std::unique_ptr<Alerts::ToastActivator> _toastActivator;
     bool _wasConnected = false;
+    Device::MeasurementLog _measurementLog;
 
     //The protected splash screen, in ambient mode
     std::unique_ptr<Notice::GpuLoadMonitor> _gpuLoadMonitor;
@@ -109,6 +118,13 @@ namespace WireBar
 
     void AddIcon();
     void RemoveIcon();
+    void UpdateIcon();
+    HICON CurrentIcon();
+    void Exit();
+
+    bool HasAcceptedTerms() const;
+    void StartMonitoring();
+    void OnTermsCommand(Ipc::TermsCommand command);
     void UpdateTip(std::wstring_view text);
     void ShowMenu();
 

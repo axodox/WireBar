@@ -54,12 +54,14 @@ namespace WireBar::Settings
     GpuVendorId(this, "GpuVendorId", 0),
     GpuDeviceId(this, "GpuDeviceId", 0),
     SoundAlarm(this, "SoundAlarm", true),
-    CloseApp(this, "CloseApp", true),
+    CloseApp(this, "CloseApp", false),
     CloseDelay(this, "CloseDelay", 4.f),
     KillDelay(this, "KillDelay", 4.f),
     CloseTarget(this, "CloseTarget", AppToClose::HighestGpuUsage),
-    ShutDown(this, "ShutDown", true),
-    ShutdownDelay(this, "ShutdownDelay")
+    ShutDown(this, "ShutDown", false),
+    ShutdownDelay(this, "ShutdownDelay"),
+    LogMeasurements(this, "LogMeasurements", false),
+    AcceptedTerms(this, "AcceptedTerms", 0)
   { }
 
   void UserSettings::Validate()

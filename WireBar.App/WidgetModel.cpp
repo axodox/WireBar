@@ -81,13 +81,13 @@ namespace WireBar
 
     if (!state.IsLinked)
     {
-      result.Banner = BannerModel{ .Icon = BannerIcon::ProtectionOff, .Title = L"Protection off", .Lines = { L"WireBar is not running · starting it" } };
+      result.Banner = BannerModel{ .Icon = BannerIcon::ProtectionOff, .Title = L"Monitoring off", .Lines = { L"WireBar is not running · starting it" } };
       return result;
     }
 
     if (!state.Device.IsConnected)
     {
-      result.Banner = BannerModel{ .Icon = BannerIcon::ProtectionOff, .Title = L"Protection off", .Lines = { L"WireView not connected · retrying every 2 s" } };
+      result.Banner = BannerModel{ .Icon = BannerIcon::ProtectionOff, .Title = L"Monitoring off", .Lines = { L"WireView not connected · retrying every 2 s" } };
       return result;
     }
 
@@ -116,7 +116,7 @@ namespace WireBar
       result.Metrics[2] = MetricModel{ .Label = L"TEMP", .Value = L"—", .CompactValue = L"—", .Unit = L"°C" };
     }
 
-    result.Footer = std::format(L"Protected · {}", winrt::to_hstring(GetModelName(state.Device.Device.Model)).c_str());
+    result.Footer = std::format(L"Connected · {}", winrt::to_hstring(GetModelName(state.Device.Device.Model)).c_str());
     result.FooterDetail = std::format(L"{:.2f} V · {:.1f} A", sensors.AverageVoltage, sensors.TotalCurrent);
 
     //The alert, as the tray app decided it
@@ -140,13 +140,18 @@ namespace WireBar
 
   WidgetModel BuildWidgetModel(const LiveState& state)
   {
+    if (state.IsLinked && state.SettingsRevision > 0 && !Settings::HasAcceptedTerms(state.Settings))
+    {
+      return WidgetModel{ .NeedsTerms = true, .IsPinnedShown = false };
+    }
+
     auto result = BuildFullModel(state);
 
-    //Pinned: an alert or protection off before the splash screen
+    //Pinned: an alert or monitoring off before the splash screen
     result.PinnedBanner = result.Banner;
     if (!result.PinnedBanner && state.IsProtectedNoticeShown)
     {
-      result.PinnedBanner = BannerModel{ .Level = AlertLevel::Normal, .Icon = BannerIcon::Protected, .Title = L"Protected by WireView" };
+      result.PinnedBanner = BannerModel{ .Level = AlertLevel::Normal, .Icon = BannerIcon::Protected, .Title = L"WireBar is monitoring" };
     }
 
     result.IsPinnedShown = *state.Settings.Overlay == Settings::OverlayMode::Always || result.PinnedBanner.has_value();
