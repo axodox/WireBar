@@ -53,15 +53,19 @@ namespace WireBar::Device
     check_bool(EscapeCommFunction(_handle.get(), isHigh ? SETRTS : CLRRTS));
   }
 
-  void SerialPort::Write(span<const uint8_t> data)
+  void SerialPort::SendCommand(DeviceCommand command)
   {
+    //The only place WireBar writes to the device: one byte, and only a read command
+    auto commandByte = uint8_t(command);
+    if (!IsReadCommand(command)) throw logic_error(std::format("Refused to send command {:#04x}: WireBar only reads the device.", commandByte));
+
     COMMTIMEOUTS timeouts{};
     timeouts.WriteTotalTimeoutConstant = 1000;
     check_bool(SetCommTimeouts(_handle.get(), &timeouts));
 
     DWORD written = 0;
-    check_bool(WriteFile(_handle.get(), data.data(), DWORD(data.size()), &written, nullptr));
-    if (written != data.size()) throw runtime_error("The device did not take the command.");
+    check_bool(WriteFile(_handle.get(), &commandByte, 1, &written, nullptr));
+    if (written != 1) throw runtime_error("The device did not take the command.");
   }
 
   bool SerialPort::ReadExact(span<uint8_t> buffer, milliseconds timeout)

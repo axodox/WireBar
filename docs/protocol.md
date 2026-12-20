@@ -78,8 +78,29 @@ Transaction pattern:
 | `0xF1` | BOOTLOADER | | **never send** (drops into DFU) |
 | `0xF2` | NVM_CONFIG | `F2 55 AA 55 AA <nvmCmd>` | none |
 
-WireBar only needs `0x00`, `0x01`, `0x04` and `0x05` (all read-only), plus optionally `0x0E` to clear
-the latched fault log.
+WireBar sends only `0x00` (the welcome), `0x01`, `0x04` and `0x05`, all of which only read. It does not clear the
+fault log (`0x0E`) either.
+
+## What WireBar sends, next to the official app
+
+WireBar must never leave the WireView unable to protect the PC, so it only does what the official app (1.0.8,
+`WireViewPro2Device`, `SharedSerialPort`) already does on every connect and poll, and less:
+
+| | Official app | WireBar |
+|---|---|---|
+| Ports tried | hardware ID `VID_0483` + `PID_5740` | the same |
+| Port settings | .NET `SerialPort`: 115200 8N1, no handshake, DTR and RTS low | the same, set as .NET sets them |
+| Sharing | `Global\Access_USB_Sensors`, 2 s wait, abandoned counts as acquired; port opened per transaction | the same |
+| Before a command | discard the input buffer | the same (and the empty output buffer) |
+| Welcome | RTS raised, no bytes written, read the name, RTS lowered | the same; no command byte before the name matches |
+| Connect | `0x01`, `0x05` (4 B), `0x02` UID, then `0C F1` (resume screen updates) | `0x01`, `0x05` (4 B), then `0x05` in full; no UID, no screen command |
+| Poll | `0x04` every 100–5000 ms (1000 ms by default) | `0x04` every 100–5000 ms (1000 ms; 250 ms during an alert) |
+| Timeouts | 1000 ms write, 1000 ms for the whole answer | the same |
+| On request | writes the config, clears faults, screen and flash commands, bootloader | nothing |
+
+Every byte WireBar writes is a single command byte, sent by `SerialPort::SendCommand`, which refuses anything but
+`IsReadCommand` (`0x01`, `0x04`, `0x05`); compile-time checks make sure `0x06`, `0x0E`, `0xF0` and `0xF1` stay refused.
+The device keeps its own limits, buzzer and power actions whatever WireBar does.
 
 ## Sensor values (`0x04`)
 

@@ -1,15 +1,18 @@
 #pragma once
+#include "WireViewProtocol.h"
 
 namespace WireBar::Device
 {
-  //A COM port opened for one transaction: 115200 baud, 8N1, no flow control, DTR and RTS low, as the official app opens it
+  //A COM port opened for one transaction: 115200 baud, 8N1, no flow control, DTR and RTS low, as the official app opens it.
+  //It can send the device nothing but a single read command (IsReadCommand).
   class SerialPort
   {
   public:
     explicit SerialPort(std::wstring_view name);
 
     void SetRts(bool isHigh);
-    void Write(std::span<const uint8_t> data);
+    //Sends one read command; throws, sending nothing, for any other byte
+    void SendCommand(DeviceCommand command);
 
     //Reads until the buffer is full or the time is up; false on a short read
     bool ReadExact(std::span<uint8_t> buffer, std::chrono::milliseconds timeout);

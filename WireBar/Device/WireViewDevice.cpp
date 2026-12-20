@@ -69,13 +69,12 @@ namespace WireBar::Device
     SensorMutexLock lock{ _mutex, MutexTimeout };
     SerialPort port{ _port };
 
-    auto commandByte = uint8_t(command);
-    port.Write({ &commandByte, 1 });
+    port.SendCommand(command);
 
     vector<uint8_t> result(responseSize);
     if (!port.ReadExact(result, ResponseTimeout))
     {
-      throw runtime_error(std::format("No full answer to command {:#04x} on {}.", commandByte, _info.Port));
+      throw runtime_error(std::format("No full answer to command {:#04x} on {}.", uint8_t(command), _info.Port));
     }
 
     return result;
