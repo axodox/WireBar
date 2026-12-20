@@ -74,7 +74,7 @@
                 <Window>
                   <AllowForegroundTransparency>true</AllowForegroundTransparency>
                   <Size>
-                    <Height>169</Height>
+                    <Height>141</Height>
                     <Width>340</Width>
                     <MinHeight>60</MinHeight>
                     <MinWidth>300</MinWidth>

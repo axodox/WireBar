@@ -98,7 +98,9 @@
       </Grid>
 
       <!-- At the bottom, should the widget be taller than its content -->
-      <StackPanel Grid.Row="1" VerticalAlignment="Bottom" Spacing="14">
+      <!-- The footer or the alert, never both; no Spacing, which counts collapsed children too and left a gap under
+           the footer -->
+      <StackPanel Grid.Row="1" VerticalAlignment="Bottom">
         <Grid x:Name="FooterPanel" Padding="0,10,0,0" ColumnSpacing="8" BorderBrush="#2F2F33" BorderThickness="0,1,0,0">
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="Auto" />
@@ -129,7 +131,7 @@
           </Grid>
         </Border>
         <!-- The alert's buttons; the visible ones share the row -->
-        <Grid x:Name="AlertButtons" ColumnSpacing="8" Visibility="Collapsed">
+        <Grid x:Name="AlertButtons" Margin="0,14,0,0" ColumnSpacing="8" Visibility="Collapsed">
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*" />
             <ColumnDefinition Width="*" />
