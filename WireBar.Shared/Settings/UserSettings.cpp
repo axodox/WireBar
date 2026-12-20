@@ -33,7 +33,7 @@ namespace
 namespace WireBar::Settings
 {
   UserSettings::UserSettings() :
-    Overlay(this, "Overlay", OverlayMode::Ambient),
+    Overlay(this, "Overlay", OverlayMode::Always),
     ShowProtectedNotice(this, "ShowProtectedNotice", true),
     NoticeGpuLoad(this, "NoticeGpuLoad", 30.f),
     NoticeLoadDuration(this, "NoticeLoadDuration", 3.f),
@@ -64,7 +64,7 @@ namespace WireBar::Settings
 
   void UserSettings::Validate()
   {
-    if (*Overlay != OverlayMode::Always && *Overlay != OverlayMode::Ambient) *Overlay = OverlayMode::Ambient;
+    if (*Overlay != OverlayMode::Always && *Overlay != OverlayMode::Ambient) *Overlay = OverlayMode::Always;
     if (*CloseTarget != AppToClose::HighestGpuUsage && *CloseTarget != AppToClose::ForegroundApp) *CloseTarget = AppToClose::HighestGpuUsage;
 
     Clamp(NoticeGpuLoad, RearmGpuLoad, 100.f);
