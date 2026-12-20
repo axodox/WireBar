@@ -89,11 +89,19 @@ namespace winrt::WireBar::implementation
     _widget = e.Parameter().try_as<XboxGameBarWidget>();
     auto isInGameBar = bool(_widget);
     _logger.log(log_severity::information, "Settings shown {}.", isInGameBar ? "in Game Bar" : "as a window");
+    if (!isInGameBar) ShowAsWindow();
 
     _saveTimer.Interval(_saveDelay);
     _saveTimer.Tick([weak = get_weak()](auto&&, auto&&) {
       if (auto self = weak.get()) self->Save();
     });
+
+    //Once the settings or the room for them change size: the scroll bar, and the window's size
+    auto onLayoutChanged = [weak = get_weak()](auto&&, auto&&) {
+      if (auto self = weak.get()) self->OnLayoutChanged();
+    };
+    _contentSizeChangedRevoker = Root().SizeChanged(auto_revoke, onLayoutChanged);
+    _viewportSizeChangedRevoker = Scroller().SizeChanged(auto_revoke, onLayoutChanged);
 
     CreateTimeline();
     ShowGpus();
@@ -103,6 +111,142 @@ namespace winrt::WireBar::implementation
       [weak = get_weak()](LiveState const& state) {
         if (auto self = weak.get()) self->Refresh(state);
       });
+  }
+
+  void SettingsPage::ShowAsWindow()
+  {
+    //The page reaches under the title bar and draws it, with the app's icon, which Windows does not show for apps
+    auto coreTitleBar = Windows::ApplicationModel::Core::CoreApplication::GetCurrentView().TitleBar();
+    coreTitleBar.ExtendViewIntoTitleBar(true);
+
+    auto titleBar = Windows::UI::ViewManagement::ApplicationView::GetForCurrentView().TitleBar();
+    titleBar.ButtonBackgroundColor(Colors::Transparent());
+    titleBar.ButtonInactiveBackgroundColor(Colors::Transparent());
+    titleBar.ButtonForegroundColor(Colors::White());
+    titleBar.ButtonInactiveForegroundColor(Color{ 0xFF, 0x80, 0x80, 0x80 });
+    titleBar.ButtonHoverBackgroundColor(Color{ 0x19, 0xFF, 0xFF, 0xFF });
+    titleBar.ButtonPressedBackgroundColor(Color{ 0x33, 0xFF, 0xFF, 0xFF });
+
+    TitleBar().Visibility(Visibility::Visible);
+
+    //The icon is centered in the title bar, 8 above its bottom: the settings move up by that, so the gap under the
+    //icon is as wide as the ones between the cards
+    Root().Margin(ThicknessHelper::FromLengths(0, -8, 0, 0));
+    Window::Current().SetTitleBar(TitleBarDragArea());
+
+    //As tall as Windows' own, and clear of the window's buttons
+    auto fit = [weak = get_weak()](auto const& bar) {
+      auto self = weak.get();
+      if (!self) return;
+
+      if (bar.Height() > 0) self->TitleBar().Height(bar.Height());
+      self->TitleBar().Padding(ThicknessHelper::FromLengths(bar.SystemOverlayLeftInset(), 0, bar.SystemOverlayRightInset(), 0));
+    };
+    fit(coreTitleBar);
+    _titleBarChangedRevoker = coreTitleBar.LayoutMetricsChanged(auto_revoke, [fit](auto const& bar, auto&&) { fit(bar); });
+
+    //Dimmed while the window is not active, as Windows' own titles are
+    _windowActivatedRevoker = Window::Current().Activated(auto_revoke, [weak = get_weak()](auto&&, Windows::UI::Core::WindowActivatedEventArgs const& args) {
+      if (auto self = weak.get()) self->TitleBarContent().Opacity(args.WindowActivationState() == Windows::UI::Core::CoreWindowActivationState::Deactivated ? 0.5 : 1.0);
+    });
+
+    //The window is as large as its content, which it follows as long as the user has not resized it. The size it
+    //gets for a resize asked for is what it is fitted at, which may not be exactly the size asked for
+    _isWindow = true;
+    _settledAt = steady_clock::now() + _windowSettleTime;
+
+    //Windows takes no larger minimum than 500x500; narrower than the settings, they are shown in one column
+    Windows::UI::ViewManagement::ApplicationView::GetForCurrentView().SetPreferredMinSize(Size(500, 500));
+    _windowSizeChangedRevoker = Window::Current().SizeChanged(auto_revoke, [weak = get_weak()](auto&&, Windows::UI::Core::WindowSizeChangedEventArgs const& args) {
+      auto self = weak.get();
+      if (!self || !self->_isFitting) return;
+
+      auto bounds = Window::Current().Bounds();
+      self->_isFitting = false;
+      self->_fittedSize = Size(bounds.Width, bounds.Height);
+      _logger.log(log_severity::information, "The settings window is {:.0f}x{:.0f} ({:.0f}x{:.0f} reported).", bounds.Width, bounds.Height, args.Size().Width, args.Size().Height);
+    });
+  }
+
+  void SettingsPage::OnLayoutChanged()
+  {
+    if (_isWindow)
+    {
+      //Fitted to the pixel, the window can be a fraction narrower than the settings
+      auto isSingleColumn = Scroller().ActualWidth() < _wideWidth - 1.0;
+      if (isSingleColumn != _isSingleColumn) ShowColumns(isSingleColumn);
+    }
+
+    UpdateScrollBar();
+    if (_isWindow && !_isSingleColumn) FitWindow();
+  }
+
+  void SettingsPage::ShowColumns(bool isSingleColumn)
+  {
+    _isSingleColumn = isSingleColumn;
+    _logger.log(log_severity::information, "Settings shown in {}.", isSingleColumn ? "one column" : "three columns");
+
+    //The three columns side by side, or stacked
+    auto grid = SettingsGrid();
+    grid.ColumnDefinitions().Clear();
+    grid.RowDefinitions().Clear();
+    auto columns = grid.Children().Size();
+    for (uint32_t index = 0; index < columns; index++)
+    {
+      if (isSingleColumn)
+      {
+        RowDefinition row;
+        row.Height(GridLengthHelper::Auto());
+        grid.RowDefinitions().Append(row);
+      }
+      else
+      {
+        ColumnDefinition column;
+        column.Width(GridLengthHelper::FromValueAndType(1, GridUnitType::Star));
+        grid.ColumnDefinitions().Append(column);
+      }
+
+      auto child = grid.Children().GetAt(index).as<FrameworkElement>();
+      Grid::SetColumn(child, isSingleColumn ? 0 : index);
+      Grid::SetRow(child, isSingleColumn ? index : 0);
+    }
+
+    //As wide as designed, or as the window, up to a width that still reads well
+    auto root = Root();
+    root.Width(isSingleColumn ? std::numeric_limits<double>::quiet_NaN() : _wideWidth);
+    root.MaxWidth(isSingleColumn ? _narrowMaxWidth : std::numeric_limits<double>::infinity());
+    root.HorizontalAlignment(isSingleColumn ? HorizontalAlignment::Stretch : HorizontalAlignment::Center);
+  }
+
+  void SettingsPage::UpdateScrollBar()
+  {
+    //A window fitted to the settings can still be a fraction of a pixel shorter than them, which would show the bar
+    auto overflow = Root().ActualHeight() + Root().Margin().Top + Root().Margin().Bottom - Scroller().ActualHeight();
+    auto isScrolling = overflow > 1.0;
+    Scroller().VerticalScrollBarVisibility(isScrolling ? ScrollBarVisibility::Auto : ScrollBarVisibility::Hidden);
+    Scroller().VerticalScrollMode(isScrolling ? ScrollMode::Auto : ScrollMode::Disabled);
+  }
+
+  void SettingsPage::FitWindow()
+  {
+    if (_isFitting) return;
+
+    //What the settings lack, or have spare, in the room under the title bar: measured, as the title bar's height may not
+    //be known yet, and the window's size may not count it
+    auto margin = Root().Margin();
+    auto missingWidth = float(margin.Left + Root().ActualWidth() + margin.Right - Scroller().ActualWidth());
+    auto missingHeight = float(margin.Top + Root().ActualHeight() + margin.Bottom - Scroller().ActualHeight());
+
+    //Resized by the user: the size is the user's, the content is centered in it or scrolls. Until the window settles,
+    //Windows changes its size as well, e.g. once it puts the page under the title bar, which is corrected
+    auto bounds = Window::Current().Bounds();
+    auto isSettling = steady_clock::now() < _settledAt;
+    if (!isSettling && _fittedSize && (abs(bounds.Width - _fittedSize->Width) >= 1.f || abs(bounds.Height - _fittedSize->Height) >= 1.f)) return;
+    if (abs(missingWidth) < 1.f && abs(missingHeight) < 1.f) return;
+
+    auto size = Size(ceil(bounds.Width + missingWidth), ceil(bounds.Height + missingHeight));
+    _isFitting = Windows::UI::ViewManagement::ApplicationView::GetForCurrentView().TryResizeView(size);
+    _logger.log(_isFitting ? log_severity::information : log_severity::warning, "{} the settings window to {:.0f}x{:.0f} from {:.0f}x{:.0f}.", _isFitting ? "Fitting" : "Could not fit", size.Width, size.Height, bounds.Width, bounds.Height);
   }
 
   void SettingsPage::OnNavigatedFrom(NavigationEventArgs const& /*e*/)

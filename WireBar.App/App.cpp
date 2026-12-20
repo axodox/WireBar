@@ -36,8 +36,8 @@ namespace winrt::WireBar::implementation
     auto window = Window::Current();
     if (!window.Content())
     {
-      //The settings' designed size; the window remembers it once resized
-      winrt::Windows::UI::ViewManagement::ApplicationView::PreferredLaunchViewSize(Size(1160, 720));
+      //About the settings' size; once their layout is known, the page fits the window to them
+      winrt::Windows::UI::ViewManagement::ApplicationView::PreferredLaunchViewSize(Size(1096, 620));
       winrt::Windows::UI::ViewManagement::ApplicationView::PreferredLaunchWindowingMode(winrt::Windows::UI::ViewManagement::ApplicationViewWindowingMode::PreferredLaunchViewSize);
 
       Frame frame;

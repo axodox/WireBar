@@ -28,6 +28,13 @@ namespace winrt::WireBar::implementation
     //Changes are sent once the user pauses, so dragging the slider does not save at every step
     static constexpr std::chrono::milliseconds _saveDelay{ 300 };
 
+    //How long after it opens the settings window's size is still changed by Windows
+    static constexpr std::chrono::seconds _windowSettleTime{ 2 };
+
+    //The settings' width in three columns, and at most in one, in a window narrower than that
+    static constexpr double _wideWidth = 1096;
+    static constexpr double _narrowMaxWidth = 560;
+
     struct TimelineMark
     {
       Windows::UI::Xaml::Controls::Border Tick{ nullptr };
@@ -36,6 +43,16 @@ namespace winrt::WireBar::implementation
 
     Microsoft::Gaming::XboxGameBar::XboxGameBarWidget _widget{ nullptr };
     std::unique_ptr<::WireBar::LiveBinding> _liveBinding;
+    Windows::ApplicationModel::Core::CoreApplicationViewTitleBar::LayoutMetricsChanged_revoker _titleBarChangedRevoker;
+    Windows::UI::Xaml::Window::Activated_revoker _windowActivatedRevoker;
+    Windows::UI::Xaml::FrameworkElement::SizeChanged_revoker _contentSizeChangedRevoker;
+    Windows::UI::Xaml::FrameworkElement::SizeChanged_revoker _viewportSizeChangedRevoker;
+    Windows::UI::Xaml::Window::SizeChanged_revoker _windowSizeChangedRevoker;
+    bool _isWindow = false;
+    bool _isFitting = false;
+    bool _isSingleColumn = false;
+    std::chrono::steady_clock::time_point _settledAt;
+    std::optional<Windows::Foundation::Size> _fittedSize;
     Windows::UI::Xaml::DispatcherTimer _saveTimer;
     std::vector<::WireBar::Gpu::GpuInfo> _gpus;
     std::array<TimelineMark, 4> _timelineMarks;
@@ -45,6 +62,11 @@ namespace winrt::WireBar::implementation
     std::wstring _shownLimits;
     bool _isApplying = false;
 
+    void ShowAsWindow();
+    void FitWindow();
+    void ShowColumns(bool isSingleColumn);
+    void UpdateScrollBar();
+    void OnLayoutChanged();
     void Refresh(::WireBar::LiveState const& state);
     void ShowLimits();
     void ShowSettings(::WireBar::Settings::UserSettings const& settings);

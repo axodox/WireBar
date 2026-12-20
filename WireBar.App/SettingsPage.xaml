@@ -69,10 +69,33 @@
     </Style>
   </Page.Resources>
 
-  <ScrollViewer x:Name="Scroller" VerticalScrollBarVisibility="Auto">
-    <StackPanel x:Name="Root" Background="#1B1B1D">
+  <Grid>
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="*" />
+    </Grid.RowDefinitions>
+
+    <!-- As a window, the page draws the title bar, with the app's icon; Game Bar draws its own -->
+    <Grid x:Name="TitleBar" Height="32" Visibility="Collapsed">
+      <Grid x:Name="TitleBarDragArea" Background="Transparent" />
+      <StackPanel x:Name="TitleBarContent" Orientation="Horizontal" Spacing="12" Margin="16,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False">
+        <!-- The icon (Build\make_assets.py), on a 48 unit square -->
+        <Viewbox Width="16" Height="16">
+          <Canvas Width="48" Height="48">
+            <Polygon Points="0,0 48,0 48,36 36,48 0,48" Fill="#FFD400" />
+            <Polygon Points="28,3 12,28 23,28 20,45 37,19 26,19" Fill="#141414" />
+          </Canvas>
+        </Viewbox>
+        <TextBlock x:Name="TitleText" Text="WireBar settings" FontSize="12" VerticalAlignment="Center" />
+      </StackPanel>
+    </Grid>
+
+  <ScrollViewer x:Name="Scroller" Grid.Row="1" VerticalScrollBarVisibility="Auto">
+    <!-- As wide as designed; the window is sized to it, and once resized, the content stays in its center. In a window
+         narrower than that, the columns are stacked, in one column the page scrolls (SettingsPage::ShowColumns) -->
+    <StackPanel x:Name="Root" Width="1096" HorizontalAlignment="Center" VerticalAlignment="Center" Background="#1B1B1D">
       <!-- Without the tray app nothing can be saved -->
-      <Border x:Name="UnlinkedBanner" Margin="24,16,24,0" Padding="10,8" CornerRadius="8" BorderThickness="1"
+      <Border x:Name="UnlinkedBanner" Margin="12,12,12,0" Padding="10,8" CornerRadius="8" BorderThickness="1"
               Background="#33290F" BorderBrush="#5E4A17" Visibility="Collapsed">
         <TextBlock Foreground="#FFE2A8" FontSize="12" TextWrapping="Wrap">
           <Run Text="WireBar is not running" FontWeight="SemiBold" Foreground="#F5B041" /><Run Text=" · these settings cannot be changed until it starts again." />
@@ -80,7 +103,7 @@
       </Border>
 
       <ContentControl x:Name="SettingsHost" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" IsTabStop="False">
-        <Grid x:Name="SettingsGrid" MinHeight="688" Padding="24,16" ColumnSpacing="32">
+        <Grid x:Name="SettingsGrid" Padding="12" ColumnSpacing="12" RowSpacing="12">
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*" />
             <ColumnDefinition Width="*" />
@@ -357,4 +380,5 @@
       </ContentControl>
     </StackPanel>
   </ScrollViewer>
+  </Grid>
 </Page>

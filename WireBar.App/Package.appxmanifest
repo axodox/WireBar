@@ -95,9 +95,10 @@
             <uap3:Properties>
               <GameBarWidget Type="Settings">
                 <Window>
+                  <!-- The settings' size (SettingsPage.xaml): 1096 wide, 695 tall with the gaps -->
                   <Size>
-                    <Height>720</Height>
-                    <Width>1160</Width>
+                    <Height>695</Height>
+                    <Width>1096</Width>
                   </Size>
                   <ResizeSupported>
                     <Horizontal>false</Horizontal>
