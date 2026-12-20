@@ -28,6 +28,13 @@ namespace
     Color BannerText;
   };
 
+  //The full view's width, as the manifest sets it; the window is only as large as what it shows, as Game Bar outlines
+  //the whole window of a pinned widget too
+  constexpr float FullWidth = 340.f;
+
+  //The smallest window Game Bar allows (it refuses 20 wide), well below the manifest's minimum, which is the full view's
+  constexpr Size SmallestSize{ 40.f, 20.f };
+
   constexpr Color MakeColor(uint32_t rgb, uint8_t alpha = 0xFF)
   {
     return Color{ alpha, uint8_t(rgb >> 16), uint8_t(rgb >> 8), uint8_t(rgb) };
@@ -89,6 +96,8 @@ namespace winrt::WireBar::implementation
     _widget = e.Parameter().try_as<XboxGameBarWidget>();
     if (_widget)
     {
+      //Pinned, the window is the strip's size
+      _widget.MinWindowSize(SmallestSize);
       SubscribeToWidget();
       LogWidgetState("navigated to");
     }
@@ -160,9 +169,11 @@ namespace winrt::WireBar::implementation
     auto isPinned = _widget && _widget.GameBarDisplayMode() == XboxGameBarDisplayMode::PinnedOnly;
 
     FullView().Visibility(isPinned ? Visibility::Collapsed : Visibility::Visible);
-    if (!isPinned) FitHeight();
-    PinnedView().Visibility(isPinned && _isPinnedShown ? Visibility::Visible : Visibility::Collapsed);
-    PinnedView().Opacity(_widget && isPinned ? _widget.RequestedOpacity() : 1.0);
+    //Hidden in ambient mode, the strip keeps its place, and the window its size: it is only transparent
+    PinnedView().Visibility(isPinned ? Visibility::Visible : Visibility::Collapsed);
+    PinnedView().Opacity(!_isPinnedShown ? 0.0 : _widget && isPinned ? _widget.RequestedOpacity() : 1.0);
+    _requestedSize.reset();
+    FitWindow();
   }
 
   void WidgetPage::Refresh(LiveState const& state)
@@ -200,7 +211,7 @@ namespace winrt::WireBar::implementation
     }
 
     ApplyButtons(model);
-    FitHeight();
+    FitWindow();
   }
 
   void WidgetPage::ApplyButtons(WidgetModel const& model)
@@ -222,20 +233,36 @@ namespace winrt::WireBar::implementation
     AlertButtons().Visibility(visible.empty() ? Visibility::Collapsed : Visibility::Visible);
   }
 
-  void WidgetPage::FitHeight()
+  void WidgetPage::FitWindow()
   {
-    //The widget is as tall as the full view: it grows for an alert, and shrinks back once it clears. Pinned, it keeps
-    //its size, which the strip and its banner fit in.
-    if (!_widget || FullView().Visibility() != Visibility::Visible) return;
+    //The window is as large as what it shows: the full view, as tall as its content, growing for an alert; pinned, the
+    //strip and its banner, also while it is hidden
+    if (!_widget) return;
+
+    Size size;
+    if (FullView().Visibility() == Visibility::Visible)
+    {
+      FullView().Measure(Size(FullWidth, numeric_limits<float>::infinity()));
+      size = Size(FullWidth, ceil(FullView().DesiredSize().Height));
+    }
+    else if (PinnedView().Visibility() == Visibility::Visible)
+    {
+      PinnedView().Measure(Size(FullWidth, numeric_limits<float>::infinity()));
+      auto desired = PinnedView().DesiredSize();
+      size = Size(ceil(desired.Width), ceil(desired.Height));
+    }
+    else
+    {
+      return;
+    }
 
     auto bounds = Window::Current().Bounds();
-    FullView().Measure(Size(bounds.Width, numeric_limits<float>::infinity()));
-    auto height = ceil(FullView().DesiredSize().Height);
-    if (abs(height - bounds.Height) < 1.f || height == _requestedHeight) return;
+    auto isFitting = abs(size.Width - bounds.Width) < 1.f && abs(size.Height - bounds.Height) < 1.f;
+    if (isFitting || _requestedSize == size) return;
 
-    _requestedHeight = height;
-    _logger.log(log_severity::information, "Fitting the widget to {:.0f} px from {:.0f} px.", height, bounds.Height);
-    ResizeAsync(Size(bounds.Width, height));
+    _requestedSize = size;
+    _logger.log(log_severity::information, "Fitting the widget to {:.0f}x{:.0f} from {:.0f}x{:.0f}.", size.Width, size.Height, bounds.Width, bounds.Height);
+    ResizeAsync(size);
   }
 
   fire_and_forget WidgetPage::ResizeAsync(Size size)
@@ -244,9 +271,8 @@ namespace winrt::WireBar::implementation
     auto isResized = co_await _widget.TryResizeWindowAsync(size);
     if (isResized) co_return;
 
-    //Asked again at the next refresh
-    _logger.log(log_severity::warning, "Game Bar did not resize the widget to {:.0f} px.", size.Height);
-    if (auto self = weak.get(); self && self->_requestedHeight == size.Height) self->_requestedHeight = 0.f;
+    //Not asked again until the display mode changes, or the size wanted does
+    if (auto self = weak.get()) self->_logger.log(log_severity::warning, "Game Bar did not resize the widget to {:.0f}x{:.0f}.", size.Width, size.Height);
   }
 
   void WidgetPage::OnCloseNowClicked(IInspectable const& /*sender*/, RoutedEventArgs const& /*e*/)

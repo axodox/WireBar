@@ -49,7 +49,7 @@ namespace winrt::WireBar::implementation
     std::array<MetricView, 3> _metricViews;
     std::array<BannerView, 2> _bannerViews;
     bool _isPinnedShown = true;
-    float _requestedHeight = 0.f;
+    std::optional<Windows::Foundation::Size> _requestedSize;
     std::optional<uint8_t> _stripOpacity;
 
     Microsoft::Gaming::XboxGameBar::XboxGameBarWidget::SettingsClicked_revoker _settingsClickedRevoker;
@@ -66,7 +66,7 @@ namespace winrt::WireBar::implementation
     void Refresh(::WireBar::LiveState const& state);
     void ApplyMetric(MetricView const& view, ::WireBar::MetricModel const& model, bool hasMetrics);
     void ApplyButtons(::WireBar::WidgetModel const& model);
-    void FitHeight();
+    void FitWindow();
     fire_and_forget ResizeAsync(Windows::Foundation::Size size);
     void SendAlertCommand(::WireBar::Alerts::AlertCommand command);
     void ApplyBanner(BannerView& view, std::optional<::WireBar::BannerModel> const& model);

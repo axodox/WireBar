@@ -152,7 +152,8 @@
 
     <!-- Pinned over a game: the three values on a translucent strip, and an alert or the protected splash screen under
          it; in ambient mode, only while there is one of those -->
-    <StackPanel x:Name="PinnedView" VerticalAlignment="Top" HorizontalAlignment="Center" Spacing="6" Visibility="Collapsed">
+    <!-- No Spacing: it counts the collapsed banner too, and the window, fitted to this, would be taller than the strip -->
+    <StackPanel x:Name="PinnedView" VerticalAlignment="Top" HorizontalAlignment="Center" Visibility="Collapsed">
       <Grid x:Name="CompactPanel" HorizontalAlignment="Center" Padding="12,6" ColumnSpacing="12" CornerRadius="8" Background="#73000000">
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="Auto" />
@@ -164,7 +165,7 @@
         <TextBlock x:Name="Compact2" Grid.Column="2" Style="{StaticResource CompactValue}"><Run x:Name="Compact2Value" /><Run x:Name="Compact2Unit" FontSize="12" FontWeight="Medium" Foreground="#D0D0D0" /></TextBlock>
       </Grid>
 
-      <Border x:Name="PinnedAlertPanel" Padding="10,8" CornerRadius="8" BorderThickness="1" Visibility="Collapsed">
+      <Border x:Name="PinnedAlertPanel" Margin="0,6,0,0" Padding="10,8" CornerRadius="8" BorderThickness="1" Visibility="Collapsed">
         <Grid x:Name="PinnedAlertContent" ColumnSpacing="8">
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="Auto" />
