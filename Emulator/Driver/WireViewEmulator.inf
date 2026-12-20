@@ -1,0 +1,66 @@
+;The WireView emulator's virtual COM port, for tests in a VM: test-signed, never for a PC with a real WireView.
+;Installed as a root device by Emulator\VM\Install-Emulator.ps1:
+;  devcon install WireViewEmulator.inf "WireBar\VID_0483&PID_5740"
+;Its hardware ID carries the WireView's USB IDs, so WireBar and the official app find it as they find the real device.
+
+[Version]
+Signature = "$WINDOWS NT$"
+Class = Ports
+ClassGuid = {4D36E978-E325-11CE-BFC1-08002BE10318}
+Provider = %Provider%
+CatalogFile = WireViewEmulator.cat
+DriverVer = 12/20/2026,0.1.0.2
+PnpLockdown = 1
+
+[Manufacturer]
+%Provider% = Emulator, NTamd64
+
+[Emulator.NTamd64]
+%DeviceName% = Emulator_Install, WireBar\VID_0483&PID_5740
+
+[SourceDisksNames]
+1 = %DiskName%
+
+[SourceDisksFiles]
+WireViewEmulator.dll = 1
+
+[DestinationDirs]
+DefaultDestDir = 13
+
+[Emulator_Install.NT]
+CopyFiles = Emulator_Files
+
+[Emulator_Files]
+WireViewEmulator.dll
+
+[Emulator_Install.NT.HW]
+AddReg = Emulator_HardwareAddReg
+
+[Emulator_HardwareAddReg]
+;A serial port (FILE_DEVICE_SERIAL_PORT), which users can open
+HKR,,DeviceType,0x10001,0x1b
+HKR,,Security,,"D:P(A;;GA;;;SY)(A;;GA;;;BA)(A;;GRGW;;;BU)"
+
+[Emulator_Install.NT.Services]
+AddService = WUDFRd, 0x000001fa, WUDFRD_ServiceInstall
+
+[WUDFRD_ServiceInstall]
+DisplayName = %WudfRdDisplayName%
+ServiceType = 1
+StartType = 3
+ErrorControl = 1
+ServiceBinary = %12%\WUDFRd.sys
+
+[Emulator_Install.NT.Wdf]
+UmdfService = WireViewEmulator, WireViewEmulator_Install
+UmdfServiceOrder = WireViewEmulator
+
+[WireViewEmulator_Install]
+UmdfLibraryVersion = 2.15.0
+ServiceBinary = %13%\WireViewEmulator.dll
+
+[Strings]
+Provider = "WireBar"
+DeviceName = "WireView Emulator"
+DiskName = "WireView Emulator"
+WudfRdDisplayName = "Windows Driver Foundation - User-mode Driver Framework Reflector"

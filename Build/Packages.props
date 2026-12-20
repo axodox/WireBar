@@ -10,6 +10,9 @@
     <GameBarPackageDir>$(WireBarPackages)Microsoft.Gaming.XboxGameBar.7.3.2607010\</GameBarPackageDir>
     <WinUIPackageDir>$(WireBarPackages)Microsoft.UI.Xaml.2.8.7\</WinUIPackageDir>
     <WebView2PackageDir>$(WireBarPackages)Microsoft.Web.WebView2.1.0.2849.39\</WebView2PackageDir>
+
+    <!-- Only the emulator's driver: Emulator\packages.config, restored by Emulator\build.ps1 -->
+    <WdkPackageDir>$(WireBarPackages)Microsoft.Windows.WDK.x64.10.0.28000.3231\</WdkPackageDir>
   </PropertyGroup>
 
   <!-- Machine-specific settings, e.g. AxodoxCommon-Location to build against a local Axodox.Common repository -->

@@ -12,7 +12,8 @@ Unpaint, Lux and axodox-common do. This page lists only what WireBar adds to the
 | `WireBar.Shared` | Code both use (shared items project): the pipe channel, the messages |
 | `Build` | Package list, MSBuild props and targets, asset generator |
 | `Packaging` | Install script, signing key script, `.appinstaller` template |
-| `docs` | Protocol notes, these conventions |
+| `Emulator` | The WireView emulator and its test VM (`docs\emulator.md`), outside `WireBar.sln` |
+| `docs` | Protocol notes, the emulator, these conventions |
 
 ## Code
 
@@ -67,6 +68,9 @@ Unpaint, Lux and axodox-common do. This page lists only what WireBar adds to the
   readings as if over a threshold; a simulated alarm's actions are only logged. Turn the siren off in settings first.
   `/simulate:splash` (or the menu's "Show the monitoring splash screen") shows the pinned widget's splash screen, as a
   game starting would in ambient mode.
+* Without a WireView, or to test what the hardware cannot easily show (a wire over its limit, a fault, the device going
+  away, a silent device), the WireView emulator runs in a Hyper-V test VM: see `docs\emulator.md`. The driver behind it is
+  test-signed and stays in the VM.
 * WireBar registers no URI scheme: nothing outside the PC's own programs, such as a website, can drive it. The toasts'
   buttons reach the tray app through its toast activator (COM), the way Windows provides for packaged desktop apps.
 
