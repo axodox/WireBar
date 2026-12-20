@@ -62,7 +62,7 @@ namespace WireBar
     _monitor->Open();
     SetTimer(_window, _protectionOffTimer, _protectionOffDelay, nullptr);
 
-    if (isUserLaunch) OpenSettings();
+    if (isUserLaunch) OpenWindow(WindowView::Dashboard);
   }
 
   TrayApp::~TrayApp()
@@ -128,15 +128,15 @@ namespace WireBar
       {
       case NIN_SELECT:
       case NIN_KEYSELECT:
-        OpenSettings();
+        OpenWindow(WindowView::Dashboard);
         break;
       case WM_CONTEXTMENU:
         ShowMenu();
         break;
       }
       return 0;
-    case OpenSettingsMessage:
-      OpenSettings();
+    case OpenDashboardMessage:
+      OpenWindow(WindowView::Dashboard);
       return 0;
     case _deviceStateMessage:
       OnDeviceStateChanged();
@@ -221,6 +221,7 @@ namespace WireBar
   void TrayApp::ShowMenu()
   {
     auto menu = CreatePopupMenu();
+    AppendMenuW(menu, MF_STRING, UINT_PTR(MenuCommand::Dashboard), L"Dashboard");
     AppendMenuW(menu, MF_STRING, UINT_PTR(MenuCommand::Settings), L"Settings");
     if (_isDebug)
     {
@@ -232,7 +233,7 @@ namespace WireBar
     }
     AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
     AppendMenuW(menu, MF_STRING, UINT_PTR(MenuCommand::Exit), L"Exit");
-    SetMenuDefaultItem(menu, UINT(MenuCommand::Settings), false);
+    SetMenuDefaultItem(menu, UINT(MenuCommand::Dashboard), false);
 
     POINT cursor;
     GetCursorPos(&cursor);
@@ -244,8 +245,11 @@ namespace WireBar
 
     switch (command)
     {
+    case MenuCommand::Dashboard:
+      OpenWindow(WindowView::Dashboard);
+      break;
     case MenuCommand::Settings:
-      OpenSettings();
+      OpenWindow(WindowView::Settings);
       break;
     case MenuCommand::SimulateWarning:
       Simulate(Simulation::Warning);
@@ -267,19 +271,21 @@ namespace WireBar
     }
   }
 
-  void TrayApp::OpenSettings()
+  void TrayApp::OpenWindow(WindowView view)
   {
+    //The window is the package's Settings application; the argument picks its view, also when it is already open
+    auto argument = view == WindowView::Dashboard ? L"dashboard" : L"settings";
     try
     {
       auto manager = create_instance<IApplicationActivationManager>(CLSID_ApplicationActivationManager, CLSCTX_LOCAL_SERVER);
 
       DWORD processId = 0;
-      check_hresult(manager->ActivateApplication(GetApplicationId(L"Settings").c_str(), nullptr, AO_NONE, &processId));
-      _logger.log(log_severity::information, "Opened the settings, process {}.", processId);
+      check_hresult(manager->ActivateApplication(GetApplicationId(L"Settings").c_str(), argument, AO_NONE, &processId));
+      _logger.log(log_severity::information, L"Opened the {}, process {}.", argument, processId);
     }
     catch (...)
     {
-      _logger.log(log_severity::error, L"Opening the settings failed: {}.", to_message().c_str());
+      _logger.log(log_severity::error, L"Opening the {} failed: {}.", argument, to_message().c_str());
     }
   }
 
@@ -414,8 +420,8 @@ namespace WireBar
   {
     switch (command)
     {
-    case AlertToasts::Command::OpenSettings:
-      OpenSettings();
+    case AlertToasts::Command::OpenDashboard:
+      OpenWindow(WindowView::Dashboard);
       break;
     case AlertToasts::Command::CloseNow:
       OnAlertCommand(AlertCommand::CloseNow);

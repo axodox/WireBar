@@ -113,7 +113,7 @@
     </Application>
 
     <Application Id="Settings" Executable="$targetnametoken$.exe" EntryPoint="WireBar.App">
-      <uap:VisualElements DisplayName="WireBar settings" Description="WireBar settings" AppListEntry="none"
+      <uap:VisualElements DisplayName="WireBar" Description="WireBar dashboard and settings" AppListEntry="none"
                           BackgroundColor="transparent" Square150x150Logo="Assets\Square150x150Logo.png" Square44x44Logo="Assets\Square44x44Logo.png">
         <uap:SplashScreen Image="Assets\SplashScreen.png" BackgroundColor="#1B1B1D" />
       </uap:VisualElements>

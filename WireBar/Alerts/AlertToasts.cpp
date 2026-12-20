@@ -94,7 +94,8 @@ namespace WireBar::Alerts
 {
   AlertToasts::Command AlertToasts::ParseArguments(wstring_view arguments)
   {
-    if (arguments == L"settings") return Command::OpenSettings;
+    //"settings": toasts shown by a version without the dashboard
+    if (arguments == L"dashboard" || arguments == L"settings") return Command::OpenDashboard;
     if (arguments == L"close-now") return Command::CloseNow;
     if (arguments == L"mute") return Command::Mute;
     if (arguments == L"dismiss-warning") return Command::DismissWarning;
@@ -154,7 +155,7 @@ namespace WireBar::Alerts
   {
     if (_isProtectionOffShown || !EnsureNotifier()) return;
 
-    wstring xml = LR"(<toast scenario="urgent" launch="settings">
+    wstring xml = LR"(<toast scenario="urgent" launch="dashboard">
   <visual>
     <binding template="ToastGeneric">
       <text>Protection off</text>
@@ -200,7 +201,7 @@ namespace WireBar::Alerts
     //The alarm has its own siren; a warning chimes once
     auto audio = isAlarm ? LR"(<audio silent="true" />)" : LR"(<audio src="ms-winsoundevent:Notification.Default" />)";
 
-    auto xml = std::format(LR"(<toast scenario="{}" launch="settings">
+    auto xml = std::format(LR"(<toast scenario="{}" launch="dashboard">
   <visual>
     <binding template="ToastGeneric">
       <text>{{title}}</text>

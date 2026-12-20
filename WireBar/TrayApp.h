@@ -18,8 +18,8 @@ namespace WireBar
   public:
     static constexpr wchar_t WindowClassName[] = L"WireBar.Tray";
 
-    //Posted to the running instance by a second one, to open the settings
-    static constexpr UINT OpenSettingsMessage = WM_APP + 2;
+    //Posted to the running instance by a second one, to open the dashboard
+    static constexpr UINT OpenDashboardMessage = WM_APP + 2;
 
     //Testing, with the WIREBAR_DEBUG environment variable set to 1: posted by a second instance started with
     ///simulate:warning, /simulate:alarm or /simulate:off (or picked from the tray menu), to change the readings as if
@@ -58,9 +58,17 @@ namespace WireBar
     //How long after startup a missing WireView counts as disconnected, as finding it takes a moment
     static constexpr UINT _protectionOffDelay = 10000;
 
+    //What the window opened from the desktop shows first
+    enum class WindowView : uint8_t
+    {
+      Dashboard,
+      Settings
+    };
+
     enum class MenuCommand : UINT
     {
       None,
+      Dashboard,
       Settings,
       SimulateWarning,
       SimulateAlarm,
@@ -104,7 +112,7 @@ namespace WireBar
     void UpdateTip(std::wstring_view text);
     void ShowMenu();
 
-    void OpenSettings();
+    void OpenWindow(WindowView view);
     void OnDeviceStateChanged();
     void OnReadingReceived();
     void UpdateTip();

@@ -3,6 +3,8 @@
 #if __has_include("SettingsPage.g.cpp")
 #include "SettingsPage.g.cpp"
 #endif
+#include "DashboardView.h"
+#include "GridLayout.h"
 #include "LiveText.h"
 
 using namespace Axodox::Infrastructure;
@@ -89,7 +91,19 @@ namespace winrt::WireBar::implementation
     _widget = e.Parameter().try_as<XboxGameBarWidget>();
     auto isInGameBar = bool(_widget);
     _logger.log(log_severity::information, "Settings shown {}.", isInGameBar ? "in Game Bar" : "as a window");
-    if (!isInGameBar) ShowAsWindow();
+    if (!isInGameBar)
+    {
+      ShowAsWindow();
+      ShowView(ParseView(unbox_value_or<hstring>(e.Parameter(), L"")));
+
+      //The window's first focus would otherwise land on the switch as if by keyboard, framing it; the scroll viewer
+      //takes it instead, which also lets the keys scroll the page
+      Scroller().IsTabStop(true);
+      Scroller().UseSystemFocusVisuals(false);
+      Loaded([weak = get_weak()](auto&&, auto&&) {
+        if (auto self = weak.get()) self->Scroller().Focus(FocusState::Programmatic);
+      });
+    }
 
     _saveTimer.Interval(_saveDelay);
     _saveTimer.Tick([weak = get_weak()](auto&&, auto&&) {
@@ -142,6 +156,7 @@ namespace winrt::WireBar::implementation
 
       if (bar.Height() > 0) self->TitleBar().Height(bar.Height());
       self->TitleBar().Padding(ThicknessHelper::FromLengths(bar.SystemOverlayLeftInset(), 0, bar.SystemOverlayRightInset(), 0));
+      self->ViewSwitch().Margin(ThicknessHelper::FromLengths(-bar.SystemOverlayLeftInset(), 0, -bar.SystemOverlayRightInset(), 0));
     };
     fit(coreTitleBar);
     _titleBarChangedRevoker = coreTitleBar.LayoutMetricsChanged(auto_revoke, [fit](auto const& bar, auto&&) { fit(bar); });
@@ -167,6 +182,33 @@ namespace winrt::WireBar::implementation
       self->_fittedSize = Size(bounds.Width, bounds.Height);
       _logger.log(log_severity::information, "The settings window is {:.0f}x{:.0f} ({:.0f}x{:.0f} reported).", bounds.Width, bounds.Height, args.Size().Width, args.Size().Height);
     });
+  }
+
+  WindowView SettingsPage::ParseView(wstring_view argument)
+  {
+    return argument == L"settings" ? WindowView::Settings : WindowView::Dashboard;
+  }
+
+  void SettingsPage::ShowView(WindowView view)
+  {
+    //Only the window has the dashboard
+    if (!_isWindow) return;
+
+    _view = view;
+    _logger.log(log_severity::information, "Showing the {}.", view == WindowView::Dashboard ? "dashboard" : "settings");
+
+    auto isDashboard = view == WindowView::Dashboard;
+    Dashboard().Visibility(isDashboard ? Visibility::Visible : Visibility::Collapsed);
+    SettingsHost().Visibility(isDashboard ? Visibility::Collapsed : Visibility::Visible);
+    UnlinkedBanner().Visibility(!isDashboard && !_state.IsLinked ? Visibility::Visible : Visibility::Collapsed);
+    DashboardButton().IsChecked(isDashboard);
+    SettingsButton().IsChecked(!isDashboard);
+  }
+
+  void SettingsPage::OnViewClicked(IInspectable const& sender, RoutedEventArgs const& /*e*/)
+  {
+    //A pair of toggles acting as one choice
+    ShowView(sender == DashboardButton() ? WindowView::Dashboard : WindowView::Settings);
   }
 
   void SettingsPage::ShowUnitFocus(UIElement const& element)
@@ -221,29 +263,8 @@ namespace winrt::WireBar::implementation
     _logger.log(log_severity::information, "Settings shown in {}.", isSingleColumn ? "one column" : "three columns");
 
     //The three columns side by side, or stacked
-    auto grid = SettingsGrid();
-    grid.ColumnDefinitions().Clear();
-    grid.RowDefinitions().Clear();
-    auto columns = grid.Children().Size();
-    for (uint32_t index = 0; index < columns; index++)
-    {
-      if (isSingleColumn)
-      {
-        RowDefinition row;
-        row.Height(GridLengthHelper::Auto());
-        grid.RowDefinitions().Append(row);
-      }
-      else
-      {
-        ColumnDefinition column;
-        column.Width(GridLengthHelper::FromValueAndType(1, GridUnitType::Star));
-        grid.ColumnDefinitions().Append(column);
-      }
-
-      auto child = grid.Children().GetAt(index).as<FrameworkElement>();
-      Grid::SetColumn(child, isSingleColumn ? 0 : index);
-      Grid::SetRow(child, isSingleColumn ? index : 0);
-    }
+    ArrangeColumns(SettingsGrid(), isSingleColumn);
+    get_self<DashboardView>(Dashboard())->ShowColumns(isSingleColumn);
 
     //As wide as designed, or as the window, up to a width that still reads well
     auto root = Root();
@@ -337,7 +358,10 @@ namespace winrt::WireBar::implementation
     //Nothing can be saved without the tray app, nor shown before it sent the settings
     auto canEdit = state.IsLinked && state.SettingsRevision > 0;
     SettingsHost().IsEnabled(canEdit);
-    UnlinkedBanner().Visibility(state.IsLinked ? Visibility::Collapsed : Visibility::Visible);
+    UnlinkedBanner().Visibility(state.IsLinked || _view == WindowView::Dashboard ? Visibility::Collapsed : Visibility::Visible);
+
+    //The dashboard keeps the power of the last minute, so it follows the readings while the settings are shown too
+    if (_isWindow) get_self<DashboardView>(Dashboard())->Refresh(state);
 
     ShowLimits();
 

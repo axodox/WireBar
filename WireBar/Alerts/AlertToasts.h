@@ -14,7 +14,7 @@ namespace WireBar::Alerts
     enum class Command : uint8_t
     {
       None,
-      OpenSettings,
+      OpenDashboard,
       CloseNow,
       Mute,
       DismissWarning

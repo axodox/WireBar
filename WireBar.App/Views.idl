@@ -7,6 +7,12 @@ namespace WireBar
   }
 
   [default_interface]
+  runtimeclass DashboardView : Windows.UI.Xaml.Controls.UserControl
+  {
+    DashboardView();
+  }
+
+  [default_interface]
   runtimeclass SettingsPage : Windows.UI.Xaml.Controls.Page
   {
     SettingsPage();

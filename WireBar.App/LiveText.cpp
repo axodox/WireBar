@@ -39,4 +39,34 @@ namespace WireBar
     result[0] = towupper(result[0]);
     return result;
   }
+
+  wstring FormatFaults(uint16_t faults)
+  {
+    struct FaultName
+    {
+      DeviceFaults Fault;
+      wstring_view Name;
+    };
+
+    static constexpr array<FaultName, 6> names{ {
+      { DeviceFaults::WireOverCurrent, L"wire over current" },
+      { DeviceFaults::OverCurrent, L"over current" },
+      { DeviceFaults::OverPower, L"over power" },
+      { DeviceFaults::SensorOverTemperature, L"over temperature" },
+      { DeviceFaults::ChipOverTemperature, L"chip over temperature" },
+      { DeviceFaults::CurrentImbalance, L"current imbalance" }
+    } };
+
+    wstring result;
+    for (auto& [fault, name] : names)
+    {
+      if (!(faults & uint16_t(fault))) continue;
+      if (!result.empty()) result += L", ";
+      result += name;
+    }
+
+    if (result.empty()) return L"None";
+    result[0] = towupper(result[0]);
+    return result;
+  }
 }

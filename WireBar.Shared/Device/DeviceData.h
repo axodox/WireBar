@@ -48,6 +48,7 @@ namespace WireBar::Device
     float TotalPower = 0.f;
     float TotalCurrent = 0.f;
     float AverageVoltage = 0.f;
+    float SupplyVoltage = 0.f; //the device's own, Vdd
     uint16_t PowerCapability = 0;
     uint8_t FanDuty = 0; //%
     uint16_t FaultStatus = 0; //DeviceFaults, live

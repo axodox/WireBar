@@ -81,7 +81,7 @@ namespace
       return;
     }
 
-    PostMessageW(window, TrayApp::OpenSettingsMessage, 0, 0);
+    PostMessageW(window, TrayApp::OpenDashboardMessage, 0, 0);
   }
 }
 

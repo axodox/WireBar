@@ -79,6 +79,11 @@
     <ClInclude Include="App.h">
       <DependentUpon>App.xaml</DependentUpon>
     </ClInclude>
+    <ClInclude Include="DashboardModel.h" />
+    <ClInclude Include="DashboardView.h">
+      <DependentUpon>DashboardView.xaml</DependentUpon>
+    </ClInclude>
+    <ClInclude Include="GridLayout.h" />
     <ClInclude Include="LiveBinding.h" />
     <ClInclude Include="LiveLink.h" />
     <ClInclude Include="LiveText.h" />
@@ -95,6 +100,9 @@
     <ApplicationDefinition Include="App.xaml">
       <SubType>Designer</SubType>
     </ApplicationDefinition>
+    <Page Include="DashboardView.xaml">
+      <SubType>Designer</SubType>
+    </Page>
     <Page Include="SettingsPage.xaml">
       <SubType>Designer</SubType>
     </Page>
@@ -106,6 +114,11 @@
     <ClCompile Include="App.cpp">
       <DependentUpon>App.xaml</DependentUpon>
     </ClCompile>
+    <ClCompile Include="DashboardModel.cpp" />
+    <ClCompile Include="DashboardView.cpp">
+      <DependentUpon>DashboardView.xaml</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="GridLayout.cpp" />
     <ClCompile Include="LiveBinding.cpp" />
     <ClCompile Include="LiveLink.cpp" />
     <ClCompile Include="LiveText.cpp" />

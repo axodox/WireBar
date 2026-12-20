@@ -94,6 +94,7 @@ namespace WireBar::Device
       result.Temperatures[index] = ToTemperature(ReadField<int16_t>(frame, 2 * index));
     }
 
+    result.SupplyVoltage = ReadField<uint16_t>(frame, 8) / 1000.f;
     result.FanDuty = ReadField<uint8_t>(frame, 10);
 
     //The WireView II has a fan speed after the duty, which moves everything after it

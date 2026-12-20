@@ -28,20 +28,28 @@ namespace winrt::WireBar::implementation
 #endif
   }
 
-  void App::OnLaunched(LaunchActivatedEventArgs const& /*e*/)
+  void App::OnLaunched(LaunchActivatedEventArgs const& e)
   {
     Start("Window");
-    _logger.log(log_severity::information, "Launched as a window.");
+    _logger.log(log_severity::information, L"Launched as a window ({}).", e.Arguments().empty() ? L"no arguments" : e.Arguments().c_str());
 
+    //The tray app says which view to show: "dashboard" or "settings"
     auto window = Window::Current();
-    if (!window.Content())
+    if (auto shown = window.Content().try_as<Frame>())
+    {
+      if (auto page = shown.Content().try_as<WireBar::SettingsPage>())
+      {
+        get_self<SettingsPage>(page)->ShowView(SettingsPage::ParseView(e.Arguments()));
+      }
+    }
+    else
     {
       //About the settings' size; once their layout is known, the page fits the window to them
       winrt::Windows::UI::ViewManagement::ApplicationView::PreferredLaunchViewSize(Size(1096, 620));
       winrt::Windows::UI::ViewManagement::ApplicationView::PreferredLaunchWindowingMode(winrt::Windows::UI::ViewManagement::ApplicationViewWindowingMode::PreferredLaunchViewSize);
 
       Frame frame;
-      frame.Navigate(xaml_typename<WireBar::SettingsPage>());
+      frame.Navigate(xaml_typename<WireBar::SettingsPage>(), box_value(e.Arguments()));
       window.Content(frame);
     }
     window.Activate();

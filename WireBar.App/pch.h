@@ -1,6 +1,7 @@
 #pragma once
 #include "SharedIncludes.h"
 
+#include <deque>
 #include <filesystem>
 
 #include <restrictederrorinfo.h>

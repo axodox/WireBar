@@ -15,4 +15,7 @@ namespace WireBar
 
   //"Beep, hard power off": what the device does itself for any fault
   std::wstring FormatDeviceActions(const Device::DeviceLimits& limits);
+
+  //"Wire over current, over power" for a mask of DeviceFaults, "None" for none
+  std::wstring FormatFaults(uint16_t faults);
 }

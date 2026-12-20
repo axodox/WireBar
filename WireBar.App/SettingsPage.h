@@ -5,11 +5,23 @@
 
 namespace winrt::WireBar::implementation
 {
-  //The settings, shown both as Game Bar's settings widget and as a regular window. Changes go to the tray app, which
-  //saves them and sends them back to every page.
+  //What the window shows; Game Bar's settings widget shows only the settings
+  enum class WindowView : uint8_t
+  {
+    Dashboard,
+    Settings
+  };
+
+  //The settings, shown both as Game Bar's settings widget and as a regular window, where the dashboard is beside them.
+  //Changes go to the tray app, which saves them and sends them back to every page.
   struct SettingsPage : SettingsPageT<SettingsPage>
   {
     SettingsPage() = default;
+
+    //"dashboard" or "settings", as the tray app opens the window; anything else is the dashboard
+    static WindowView ParseView(std::wstring_view argument);
+
+    void ShowView(WindowView view);
 
     void OnNavigatedTo(Windows::UI::Xaml::Navigation::NavigationEventArgs const& e);
     void OnNavigatedFrom(Windows::UI::Xaml::Navigation::NavigationEventArgs const& e);
@@ -21,6 +33,7 @@ namespace winrt::WireBar::implementation
     void OnOpacityChanged(Windows::Foundation::IInspectable const& sender, Windows::UI::Xaml::Controls::Primitives::RangeBaseValueChangedEventArgs const& e);
     void OnSelectionChanged(Windows::Foundation::IInspectable const& sender, Windows::UI::Xaml::Controls::SelectionChangedEventArgs const& e);
     void OnTimelineSizeChanged(Windows::Foundation::IInspectable const& sender, Windows::UI::Xaml::SizeChangedEventArgs const& e);
+    void OnViewClicked(Windows::Foundation::IInspectable const& sender, Windows::UI::Xaml::RoutedEventArgs const& e);
 
   private:
     inline static const Axodox::Infrastructure::logger _logger{ "SettingsPage" };
@@ -49,6 +62,7 @@ namespace winrt::WireBar::implementation
     Windows::UI::Xaml::FrameworkElement::SizeChanged_revoker _viewportSizeChangedRevoker;
     Windows::UI::Xaml::Window::SizeChanged_revoker _windowSizeChangedRevoker;
     bool _isWindow = false;
+    WindowView _view = WindowView::Settings;
     bool _isFitting = false;
     bool _isSingleColumn = false;
     std::chrono::steady_clock::time_point _settledAt;
