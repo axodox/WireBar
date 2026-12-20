@@ -223,17 +223,22 @@
                   </Button>
                 </Grid>
                 <Border Height="1" Background="#34343A" />
-                <Grid ColumnSpacing="12">
+                <!-- The links get a little padding for their hover background, and a small gap so those do not touch;
+                     the last one reaches past the card's padding by as much, so its text still ends at the edge -->
+                <Grid ColumnSpacing="4">
                   <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
                   </Grid.ColumnDefinitions>
-                  <TextBlock x:Name="VersionText" Text="WireBar · open source" Style="{StaticResource Note}" VerticalAlignment="Center" />
-                  <HyperlinkButton Grid.Column="1" Content="Intro" Padding="0" FontSize="12" MinHeight="0" Click="OnIntroClicked" />
-                  <HyperlinkButton Grid.Column="2" Content="Terms" Padding="0" FontSize="12" MinHeight="0" Click="OnTermsClicked" />
-                  <HyperlinkButton Grid.Column="3" Content="MIT license" Padding="0" FontSize="12" MinHeight="0"
+                  <TextBlock x:Name="VersionText" Text="WireBar" Style="{StaticResource Note}" VerticalAlignment="Center" />
+                  <HyperlinkButton Grid.Column="1" Content="GitHub" Padding="6,2" FontSize="12" MinHeight="0"
+                                   NavigateUri="https://github.com/axodox/WireBar" />
+                  <HyperlinkButton Grid.Column="2" Content="Intro" Padding="6,2" FontSize="12" MinHeight="0" Click="OnIntroClicked" />
+                  <HyperlinkButton Grid.Column="3" Content="Terms" Padding="6,2" FontSize="12" MinHeight="0" Click="OnTermsClicked" />
+                  <HyperlinkButton Grid.Column="4" Content="MIT license" Padding="6,2" FontSize="12" MinHeight="0" Margin="0,0,-6,0"
                                    NavigateUri="https://github.com/axodox/WireBar/blob/master/LICENSE" />
                 </Grid>
               </StackPanel>

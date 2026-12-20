@@ -123,6 +123,10 @@ namespace WireBar
     _monitor->Open();
     SetTimer(_window, _protectionOffTimer, _protectionOffDelay, nullptr);
     UpdateGpuLoadMonitor(_settingsStore.Get());
+
+    //The icon was added grey, before the terms were checked
+    UpdateIcon();
+    UpdateTip();
   }
 
   TrayApp::~TrayApp()
@@ -562,8 +566,6 @@ namespace WireBar
       _logger.log(log_severity::information, "Terms version {} accepted: monitoring.", Settings::TermsVersion);
 
       StartMonitoring();
-      UpdateIcon();
-      UpdateTip();
       OnSettingsChanged();
       break;
     }

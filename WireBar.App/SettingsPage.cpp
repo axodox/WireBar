@@ -722,7 +722,7 @@ namespace winrt::WireBar::implementation
   void SettingsPage::ShowVersion()
   {
     auto version = Windows::ApplicationModel::Package::Current().Id().Version();
-    VersionText().Text(std::format(L"WireBar {}.{}.{} · open source", version.Major, version.Minor, version.Build));
+    VersionText().Text(std::format(L"WireBar {}.{}.{}", version.Major, version.Minor, version.Build));
   }
 
   void SettingsPage::UpdateDependents(UserSettings const& settings)
