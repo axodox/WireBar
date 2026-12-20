@@ -14,6 +14,18 @@ namespace
   constexpr uint64_t DedicatedMemoryThreshold = 1ull << 30;
 
   const logger _logger{ "GpuList" };
+
+  //WIREBAR_DEBUG=1 lists WARP (Microsoft Basic Render Driver) as well, last, so a VM without a GPU has one to watch
+  bool IsWarpListed()
+  {
+    std::array<wchar_t, 8> debug{};
+    return GetEnvironmentVariableW(L"WIREBAR_DEBUG", debug.data(), DWORD(debug.size())) == 1 && debug[0] == L'1';
+  }
+
+  bool IsWarp(const DXGI_ADAPTER_DESC1& description)
+  {
+    return (description.Flags & DXGI_ADAPTER_FLAG_SOFTWARE) && description.VendorId == 0x1414 && description.DeviceId == 0x8C;
+  }
 }
 
 namespace WireBar::Gpu
@@ -21,6 +33,7 @@ namespace WireBar::Gpu
   vector<GpuInfo> GetDedicatedGpus()
   {
     vector<GpuInfo> result;
+    auto isWarpListed = IsWarpListed();
 
     try
     {
@@ -31,6 +44,12 @@ namespace WireBar::Gpu
       {
         DXGI_ADAPTER_DESC1 description;
         check_hresult(adapter->GetDesc1(&description));
+
+        if (isWarpListed && IsWarp(description) && ranges::none_of(result, [](const GpuInfo& gpu) { return gpu.VendorId == 0x1414; }))
+        {
+          result.push_back({ description.Description, description.VendorId, description.DeviceId, 0, description.AdapterLuid });
+          continue;
+        }
 
         if (description.Flags & DXGI_ADAPTER_FLAG_SOFTWARE) continue;
         if (description.DedicatedVideoMemory < DedicatedMemoryThreshold) continue;

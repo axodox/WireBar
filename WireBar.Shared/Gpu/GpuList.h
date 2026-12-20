@@ -12,7 +12,8 @@ namespace WireBar::Gpu
     LUID Luid{}; //for this boot only
   };
 
-  //The GPUs with memory of their own, the most first; integrated and software ones are left out
+  //The GPUs with memory of their own, the most first; integrated and software ones are left out, except WARP, last,
+  //with WIREBAR_DEBUG=1 (for a VM without a GPU)
   std::vector<GpuInfo> GetDedicatedGpus();
 
   //The one with these PCI IDs, or else the one with the most memory

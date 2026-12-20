@@ -69,8 +69,10 @@ the toasts work there too. `vmconnect localhost WireBar-Test` shows the desktop.
 
 What to know there:
 
-- The VM has no dedicated GPU, so the close and kill actions find nothing to stop ("No dedicated GPU found to watch").
-  Test them on real hardware, in SecondShell.
+- The VM has no dedicated GPU. With `WIREBAR_DEBUG=1` in the test account's environment, set before its desktop starts
+  (restart the VM after setting it), WireBar watches WARP (Microsoft Basic Render Driver) instead, so an alarm's close
+  action ranks the VM's apps by their GPU use. It closes only an app that renders in its own windowed process: Edge's
+  GPU work runs in a process without a window, which it rightly leaves alone.
 - The shut-down action is not simulated: in the VM it would shut the VM down (not tried yet). Start it again after.
 - Write `settings.json` without a byte order mark (`[IO.File]::WriteAllText`, not Windows PowerShell's `Set-Content`),
   or WireBar refuses it and uses the defaults. Turn the siren off there (`"SoundAlarm": false`).
