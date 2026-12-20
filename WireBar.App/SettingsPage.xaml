@@ -35,14 +35,33 @@
     <Style x:Key="DimLabel" TargetType="TextBlock" BasedOn="{StaticResource Label}">
       <Setter Property="Foreground" Value="#A3A3A3" />
     </Style>
-    <Style x:Key="Unit" TargetType="TextBlock" BasedOn="{StaticResource DimLabel}" />
+    <!-- A number field's unit: a fixed segment at its right end, the field's underline running below it; it moves down
+         when the field's focus line thickens (SettingsPage::ShowUnitFocus) -->
+    <Style x:Key="UnitSegment" TargetType="Border">
+      <Setter Property="Width" Value="36" />
+      <Setter Property="HorizontalAlignment" Value="Right" />
+      <Setter Property="Margin" Value="0,1,1,1" />
+      <Setter Property="CornerRadius" Value="0,3,0,0" />
+      <Setter Property="Background" Value="#12FFFFFF" />
+      <Setter Property="BorderBrush" Value="#14FFFFFF" />
+      <Setter Property="BorderThickness" Value="1,0,0,0" />
+      <Setter Property="IsHitTestVisible" Value="False" />
+    </Style>
+    <Style x:Key="Unit" TargetType="TextBlock">
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="Foreground" Value="#D4D4D4" />
+      <Setter Property="HorizontalAlignment" Value="Center" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
     <Style x:Key="LimitValue" TargetType="TextBlock">
       <Setter Property="HorizontalAlignment" Value="Right" />
       <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
     </Style>
-    <!-- Numbers right-aligned, placeholder and caret included -->
+    <!-- Numbers right-aligned, placeholder and caret included; right to left, the padding's left side is on the right,
+         where it keeps the number clear of the unit -->
     <Style TargetType="muxc:NumberBox">
       <Setter Property="FlowDirection" Value="RightToLeft" />
+      <Setter Property="Padding" Value="44,4,6,4" />
       <Setter Property="TextReadingOrder" Value="DetectFromContent" />
       <Setter Property="SpinButtonPlacementMode" Value="Hidden" />
       <Setter Property="ValidationMode" Value="InvalidInputOverwritten" />
@@ -171,8 +190,7 @@
                 <Grid x:Name="NoticePanel" Margin="28,0,0,0" RowSpacing="4" ColumnSpacing="8">
                   <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="88" />
-                    <ColumnDefinition Width="24" />
+                    <ColumnDefinition Width="124" />
                   </Grid.ColumnDefinitions>
                   <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
@@ -181,17 +199,25 @@
                     <RowDefinition Height="Auto" />
                   </Grid.RowDefinitions>
                   <TextBlock Text="GPU load above" Style="{StaticResource DimLabel}" />
-                  <muxc:NumberBox x:Name="NoticeGpuLoadBox" Grid.Column="1" Minimum="15" Maximum="100" ValueChanged="OnNumberChanged" />
-                  <TextBlock Grid.Column="2" Text="%" Style="{StaticResource Unit}" />
+                  <Grid Grid.Column="1">
+                    <muxc:NumberBox x:Name="NoticeGpuLoadBox" Minimum="15" Maximum="100" ValueChanged="OnNumberChanged" />
+                    <Border Style="{StaticResource UnitSegment}"><TextBlock Text="%" Style="{StaticResource Unit}" /></Border>
+                  </Grid>
                   <TextBlock Grid.Row="1" Text="for at least" Style="{StaticResource DimLabel}" />
-                  <muxc:NumberBox x:Name="NoticeLoadDurationBox" Grid.Row="1" Grid.Column="1" Minimum="0" Maximum="60" ValueChanged="OnNumberChanged" />
-                  <TextBlock Grid.Row="1" Grid.Column="2" Text="s" Style="{StaticResource Unit}" />
+                  <Grid Grid.Row="1" Grid.Column="1">
+                    <muxc:NumberBox x:Name="NoticeLoadDurationBox" Minimum="0" Maximum="60" ValueChanged="OnNumberChanged" />
+                    <Border Style="{StaticResource UnitSegment}"><TextBlock Text="s" Style="{StaticResource Unit}" /></Border>
+                  </Grid>
                   <TextBlock Grid.Row="2" Text="then show it for" Style="{StaticResource DimLabel}" />
-                  <muxc:NumberBox x:Name="NoticeShowDurationBox" Grid.Row="2" Grid.Column="1" Minimum="1" Maximum="60" ValueChanged="OnNumberChanged" />
-                  <TextBlock Grid.Row="2" Grid.Column="2" Text="s" Style="{StaticResource Unit}" />
+                  <Grid Grid.Row="2" Grid.Column="1">
+                    <muxc:NumberBox x:Name="NoticeShowDurationBox" Minimum="1" Maximum="60" ValueChanged="OnNumberChanged" />
+                    <Border Style="{StaticResource UnitSegment}"><TextBlock Text="s" Style="{StaticResource Unit}" /></Border>
+                  </Grid>
                   <TextBlock Grid.Row="3" Text="Re-arm below 15 % for" Style="{StaticResource DimLabel}" />
-                  <muxc:NumberBox x:Name="NoticeRearmDurationBox" Grid.Row="3" Grid.Column="1" Minimum="0" Maximum="3600" ValueChanged="OnNumberChanged" />
-                  <TextBlock Grid.Row="3" Grid.Column="2" Text="s" Style="{StaticResource Unit}" />
+                  <Grid Grid.Row="3" Grid.Column="1">
+                    <muxc:NumberBox x:Name="NoticeRearmDurationBox" Minimum="0" Maximum="3600" ValueChanged="OnNumberChanged" />
+                    <Border Style="{StaticResource UnitSegment}"><TextBlock Text="s" Style="{StaticResource Unit}" /></Border>
+                  </Grid>
                 </Grid>
                 <Grid ColumnSpacing="10">
                   <Grid.ColumnDefinitions>
@@ -221,8 +247,7 @@
                 <Grid RowSpacing="4" ColumnSpacing="8">
                   <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="88" />
-                    <ColumnDefinition Width="24" />
+                    <ColumnDefinition Width="124" />
                   </Grid.ColumnDefinitions>
                   <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
@@ -232,20 +257,30 @@
                     <RowDefinition Height="Auto" />
                   </Grid.RowDefinitions>
                   <TextBlock Text="Power" Style="{StaticResource Label}" />
-                  <muxc:NumberBox x:Name="WarningPowerBox" Grid.Column="1" Minimum="0" Maximum="2000" ValueChanged="OnNumberChanged" />
-                  <TextBlock Grid.Column="2" Text="W" Style="{StaticResource Unit}" />
+                  <Grid Grid.Column="1">
+                    <muxc:NumberBox x:Name="WarningPowerBox" Minimum="0" Maximum="2000" ValueChanged="OnNumberChanged" />
+                    <Border Style="{StaticResource UnitSegment}"><TextBlock Text="W" Style="{StaticResource Unit}" /></Border>
+                  </Grid>
                   <TextBlock Grid.Row="1" Text="Total current" Style="{StaticResource Label}" />
-                  <muxc:NumberBox x:Name="WarningTotalCurrentBox" Grid.Row="1" Grid.Column="1" Minimum="0" Maximum="200" ValueChanged="OnNumberChanged" />
-                  <TextBlock Grid.Row="1" Grid.Column="2" Text="A" Style="{StaticResource Unit}" />
+                  <Grid Grid.Row="1" Grid.Column="1">
+                    <muxc:NumberBox x:Name="WarningTotalCurrentBox" Minimum="0" Maximum="200" ValueChanged="OnNumberChanged" />
+                    <Border Style="{StaticResource UnitSegment}"><TextBlock Text="A" Style="{StaticResource Unit}" /></Border>
+                  </Grid>
                   <TextBlock Grid.Row="2" Text="Wire current" Style="{StaticResource Label}" />
-                  <muxc:NumberBox x:Name="WarningWireCurrentBox" Grid.Row="2" Grid.Column="1" Minimum="0" Maximum="50" ValueChanged="OnNumberChanged" />
-                  <TextBlock Grid.Row="2" Grid.Column="2" Text="A" Style="{StaticResource Unit}" />
+                  <Grid Grid.Row="2" Grid.Column="1">
+                    <muxc:NumberBox x:Name="WarningWireCurrentBox" Minimum="0" Maximum="50" ValueChanged="OnNumberChanged" />
+                    <Border Style="{StaticResource UnitSegment}"><TextBlock Text="A" Style="{StaticResource Unit}" /></Border>
+                  </Grid>
                   <TextBlock Grid.Row="3" Text="Temperature" Style="{StaticResource Label}" />
-                  <muxc:NumberBox x:Name="WarningTemperatureBox" Grid.Row="3" Grid.Column="1" Minimum="0" Maximum="150" ValueChanged="OnNumberChanged" />
-                  <TextBlock Grid.Row="3" Grid.Column="2" Text="°C" Style="{StaticResource Unit}" />
+                  <Grid Grid.Row="3" Grid.Column="1">
+                    <muxc:NumberBox x:Name="WarningTemperatureBox" Minimum="0" Maximum="150" ValueChanged="OnNumberChanged" />
+                    <Border Style="{StaticResource UnitSegment}"><TextBlock Text="°C" Style="{StaticResource Unit}" /></Border>
+                  </Grid>
                   <TextBlock Grid.Row="4" Text="Only after it lasts" Style="{StaticResource Label}" />
-                  <muxc:NumberBox x:Name="WarningDelayBox" Grid.Row="4" Grid.Column="1" Minimum="0" Maximum="60" ValueChanged="OnNumberChanged" />
-                  <TextBlock Grid.Row="4" Grid.Column="2" Text="s" Style="{StaticResource Unit}" />
+                  <Grid Grid.Row="4" Grid.Column="1">
+                    <muxc:NumberBox x:Name="WarningDelayBox" Minimum="0" Maximum="60" ValueChanged="OnNumberChanged" />
+                    <Border Style="{StaticResource UnitSegment}"><TextBlock Text="s" Style="{StaticResource Unit}" /></Border>
+                  </Grid>
                 </Grid>
                 <TextBlock Text="Empty fields follow the device's limits." Style="{StaticResource Note}" />
                 <CheckBox x:Name="AllowDismissCheckBox" Content="Allow dismissing warnings" Click="OnSettingClicked" />
@@ -278,8 +313,7 @@
                 <Grid RowSpacing="4" ColumnSpacing="8">
                   <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="88" />
-                    <ColumnDefinition Width="24" />
+                    <ColumnDefinition Width="124" />
                   </Grid.ColumnDefinitions>
                   <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
@@ -287,14 +321,20 @@
                     <RowDefinition Height="Auto" />
                   </Grid.RowDefinitions>
                   <TextBlock Text="Read the device every" Style="{StaticResource Label}" />
-                  <muxc:NumberBox x:Name="ReadIntervalBox" Grid.Column="1" Minimum="100" Maximum="5000" ValueChanged="OnNumberChanged" />
-                  <TextBlock Grid.Column="2" Text="ms" Style="{StaticResource Unit}" />
+                  <Grid Grid.Column="1">
+                    <muxc:NumberBox x:Name="ReadIntervalBox" Minimum="100" Maximum="5000" ValueChanged="OnNumberChanged" />
+                    <Border Style="{StaticResource UnitSegment}"><TextBlock Text="ms" Style="{StaticResource Unit}" /></Border>
+                  </Grid>
                   <TextBlock Grid.Row="1" Text="During a warning or alarm" Style="{StaticResource Label}" />
-                  <muxc:NumberBox x:Name="AlertReadIntervalBox" Grid.Row="1" Grid.Column="1" Minimum="100" Maximum="5000" ValueChanged="OnNumberChanged" />
-                  <TextBlock Grid.Row="1" Grid.Column="2" Text="ms" Style="{StaticResource Unit}" />
+                  <Grid Grid.Row="1" Grid.Column="1">
+                    <muxc:NumberBox x:Name="AlertReadIntervalBox" Minimum="100" Maximum="5000" ValueChanged="OnNumberChanged" />
+                    <Border Style="{StaticResource UnitSegment}"><TextBlock Text="ms" Style="{StaticResource Unit}" /></Border>
+                  </Grid>
                   <TextBlock Grid.Row="2" Text="Update the display every" Style="{StaticResource Label}" />
-                  <muxc:NumberBox x:Name="DisplayIntervalBox" Grid.Row="2" Grid.Column="1" Minimum="100" Maximum="5000" ValueChanged="OnNumberChanged" />
-                  <TextBlock Grid.Row="2" Grid.Column="2" Text="ms" Style="{StaticResource Unit}" />
+                  <Grid Grid.Row="2" Grid.Column="1">
+                    <muxc:NumberBox x:Name="DisplayIntervalBox" Minimum="100" Maximum="5000" ValueChanged="OnNumberChanged" />
+                    <Border Style="{StaticResource UnitSegment}"><TextBlock Text="ms" Style="{StaticResource Unit}" /></Border>
+                  </Grid>
                 </Grid>
                 <TextBlock Text="Alarms and actions follow the read rate, whatever the display rate." Style="{StaticResource Note}" />
               </StackPanel>
@@ -333,19 +373,22 @@
                 <Grid x:Name="ClosePanel" Margin="28,0,0,0" RowSpacing="4" ColumnSpacing="8">
                   <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="88" />
-                    <ColumnDefinition Width="52" />
+                    <ColumnDefinition Width="124" />
                   </Grid.ColumnDefinitions>
                   <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
                   </Grid.RowDefinitions>
                   <TextBlock Text="Ask it to close after" Style="{StaticResource DimLabel}" />
-                  <muxc:NumberBox x:Name="CloseDelayBox" Grid.Column="1" Minimum="0" Maximum="60" ValueChanged="OnNumberChanged" />
-                  <TextBlock Grid.Column="2" Text="s" Style="{StaticResource Unit}" />
-                  <TextBlock Grid.Row="1" Text="Kill if still over after" Style="{StaticResource DimLabel}" />
-                  <muxc:NumberBox x:Name="KillDelayBox" Grid.Row="1" Grid.Column="1" Minimum="0" Maximum="60" ValueChanged="OnNumberChanged" />
-                  <TextBlock Grid.Row="1" Grid.Column="2" Text="s more" Style="{StaticResource Unit}" />
+                  <Grid Grid.Column="1">
+                    <muxc:NumberBox x:Name="CloseDelayBox" Minimum="0" Maximum="60" ValueChanged="OnNumberChanged" />
+                    <Border Style="{StaticResource UnitSegment}"><TextBlock Text="s" Style="{StaticResource Unit}" /></Border>
+                  </Grid>
+                  <TextBlock Grid.Row="1" Text="Then kill it after" Style="{StaticResource DimLabel}" />
+                  <Grid Grid.Row="1" Grid.Column="1">
+                    <muxc:NumberBox x:Name="KillDelayBox" Minimum="0" Maximum="60" ValueChanged="OnNumberChanged" />
+                    <Border Style="{StaticResource UnitSegment}"><TextBlock Text="s" Style="{StaticResource Unit}" /></Border>
+                  </Grid>
                 </Grid>
                 <Grid Margin="28,0,0,0">
                   <TextBlock Text="Which app" Style="{StaticResource DimLabel}" />
@@ -359,12 +402,13 @@
                 <Grid x:Name="ShutdownPanel" Margin="28,0,0,0" ColumnSpacing="8">
                   <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="88" />
-                    <ColumnDefinition Width="52" />
+                    <ColumnDefinition Width="124" />
                   </Grid.ColumnDefinitions>
                   <TextBlock Text="If still over after" Style="{StaticResource DimLabel}" />
-                  <muxc:NumberBox x:Name="ShutdownDelayBox" Grid.Column="1" Minimum="0" Maximum="120" ValueChanged="OnNumberChanged" />
-                  <TextBlock Grid.Column="2" Text="s" Style="{StaticResource Unit}" />
+                  <Grid Grid.Column="1">
+                    <muxc:NumberBox x:Name="ShutdownDelayBox" Minimum="0" Maximum="120" ValueChanged="OnNumberChanged" />
+                    <Border Style="{StaticResource UnitSegment}"><TextBlock Text="s" Style="{StaticResource Unit}" /></Border>
+                  </Grid>
                 </Grid>
                 <TextBlock Margin="28,0,0,0" Text="Forced. Empty follows the device's own power-off delay." Style="{StaticResource Note}" />
               </StackPanel>

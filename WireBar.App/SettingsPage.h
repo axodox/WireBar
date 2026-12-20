@@ -63,6 +63,7 @@ namespace winrt::WireBar::implementation
     bool _isApplying = false;
 
     void ShowAsWindow();
+    void ShowUnitFocus(Windows::UI::Xaml::UIElement const& element);
     void FitWindow();
     void ShowColumns(bool isSingleColumn);
     void UpdateScrollBar();

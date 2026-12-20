@@ -103,6 +103,7 @@ namespace winrt::WireBar::implementation
     _contentSizeChangedRevoker = Root().SizeChanged(auto_revoke, onLayoutChanged);
     _viewportSizeChangedRevoker = Scroller().SizeChanged(auto_revoke, onLayoutChanged);
 
+    ShowUnitFocus(SettingsGrid());
     CreateTimeline();
     ShowGpus();
 
@@ -166,6 +167,39 @@ namespace winrt::WireBar::implementation
       self->_fittedSize = Size(bounds.Width, bounds.Height);
       _logger.log(log_severity::information, "The settings window is {:.0f}x{:.0f} ({:.0f}x{:.0f} reported).", bounds.Width, bounds.Height, args.Size().Width, args.Size().Height);
     });
+  }
+
+  void SettingsPage::ShowUnitFocus(UIElement const& element)
+  {
+    //A number field's unit segment sits on the field's underline, which thickens while the field has focus
+    if (auto panel = element.try_as<Panel>())
+    {
+      auto children = panel.Children();
+      if (children.Size() == 2)
+      {
+        auto box = children.GetAt(0).try_as<muxc::NumberBox>();
+        auto segment = children.GetAt(1).try_as<Border>();
+        if (box && segment)
+        {
+          auto setMargin = [weak = make_weak(segment)](double bottom) {
+            if (auto segment = weak.get()) segment.Margin(ThicknessHelper::FromLengths(0, 1, 1, bottom));
+          };
+          box.GotFocus([setMargin](auto&&, auto&&) { setMargin(2); });
+          box.LostFocus([setMargin](auto&&, auto&&) { setMargin(1); });
+          return;
+        }
+      }
+
+      for (auto const& child : children) ShowUnitFocus(child);
+    }
+    else if (auto border = element.try_as<Border>())
+    {
+      if (auto child = border.Child()) ShowUnitFocus(child);
+    }
+    else if (auto control = element.try_as<ContentControl>())
+    {
+      if (auto content = control.Content().try_as<UIElement>()) ShowUnitFocus(content);
+    }
   }
 
   void SettingsPage::OnLayoutChanged()
