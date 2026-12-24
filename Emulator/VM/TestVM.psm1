@@ -154,7 +154,7 @@ function Install-TestVMWireBar([System.Management.Automation.Runspaces.PSSession
   Write-Host "Registering $($package.Name) ($($package.LastWriteTime)) in the VM..." -ForegroundColor Magenta
   Invoke-Command -Session $Session {
     Get-ChildItem C:\WireBarTest\WireBar\Dependencies -Filter *.appx -ErrorAction SilentlyContinue | ForEach-Object {
-      try { Add-AppxPackage $_.FullName -ErrorAction Stop } catch { if ($_ -notmatch "0x80073D06") { throw } } #a newer one is there
+      try { Add-AppxPackage $_.FullName -ForceApplicationShutdown -ErrorAction Stop } catch { if ($_ -notmatch "0x80073D06") { throw } } #a newer one is there
     }
     Add-AppxPackage -Register C:\WireBarTest\WireBar\Layout\AppxManifest.xml -ForceApplicationShutdown
     (Get-AppxPackage -Name "Axodox.WireBar").PackageFamilyName

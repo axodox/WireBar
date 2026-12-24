@@ -73,7 +73,10 @@ What to know there:
   (restart the VM after setting it), WireBar watches WARP (Microsoft Basic Render Driver) instead, so an alarm's close
   action ranks the VM's apps by their GPU use. It closes only an app that renders in its own windowed process: Edge's
   GPU work runs in a process without a window, which it rightly leaves alone.
-- The shut-down action is not simulated: in the VM it would shut the VM down (not tried yet). Start it again after.
+- The shut-down action is not simulated: it powers the VM off, for real. Turn it off in `settings.json` after
+  `Start-VM WireBar-Test`, before the next alarm.
+- WireBar monitors only once its terms are accepted: accept them in its window, or put `"AcceptedTerms": 1` (the
+  current `TermsVersion`) in `settings.json` before it starts. Installing it again removes its settings.
 - Write `settings.json` without a byte order mark (`[IO.File]::WriteAllText`, not Windows PowerShell's `Set-Content`),
   or WireBar refuses it and uses the defaults. Turn the siren off there (`"SoundAlarm": false`).
 - The driver does not write `HARDWARE\DEVICEMAP\SERIALCOMM`, so `SerialPort.GetPortNames()` and programs that list
