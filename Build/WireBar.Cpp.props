@@ -5,7 +5,7 @@
        (ci.ps1 sets WireBarBuild in the environment; 0 for local builds). WireBarVersion is the short form shown to people
        and used in file names and release tags -->
   <PropertyGroup>
-    <WireBarMajorMinor>0.1</WireBarMajorMinor>
+    <WireBarMajorMinor>1.0</WireBarMajorMinor>
     <WireBarBuild Condition="'$(WireBarBuild)' == ''">0</WireBarBuild>
     <WireBarVersion>$(WireBarMajorMinor).$(WireBarBuild)</WireBarVersion>
     <WireBarVersionNumber>$(WireBarMajorMinor.Replace('.', ',')),$(WireBarBuild),0</WireBarVersionNumber>
